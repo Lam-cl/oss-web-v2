@@ -971,7 +971,7 @@ const goBack = () => {
 
       const promoterId = hasPromoter ? `${form.promoterPrefix}-${form.promoterCode}` : '';
       const paymentRefNo = `${paymentMethod}${refNo}`;
-      let paymentReferralCode = hasPromoter ? twpReferenceID || promoterId : '';
+      const paymentReferralCode = hasPromoter ? promoterId : '';
       let paymentTwpReferenceID = hasPromoter ? twpReferenceID : '';
       let paymentAlloReferenceID = hasPromoter ? alloReferenceID : '';
       let referralContextToken = '';
@@ -1010,7 +1010,6 @@ const goBack = () => {
         if (!contextRes.ok || !contextData?.token || !contextData?.referenceID) {
           throw new Error(contextData?.error || 'Unable to secure the TWP referral. Please try again.');
         }
-        paymentReferralCode = contextData.referenceID;
         paymentTwpReferenceID = contextData.referenceID;
         paymentAlloReferenceID = contextData.referenceID;
         referralContextToken = contextData.token;

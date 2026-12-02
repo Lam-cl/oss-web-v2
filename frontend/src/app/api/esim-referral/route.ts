@@ -47,7 +47,12 @@ export async function POST(req: NextRequest) {
       paymentResolved = false;
     }
 
-    if (signedContext && (!referralCode || referralCode === signedContext.referenceID)) {
+    if (
+      signedContext &&
+      (!referralCode ||
+        referralCode.toUpperCase() === signedContext.memberID ||
+        referralCode === signedContext.referenceID)
+    ) {
       return NextResponse.json({
         resolved: true,
         source: 'signed-context',

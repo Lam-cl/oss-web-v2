@@ -38,9 +38,9 @@ const NORMAL_NUMBER_BENEFITS = [
 ];
 
 const SPECIAL_NUMBER_TIERS = [
-  { label: 'Premium', price: 'RM988', plan: 'OG35', details: '250GB x 18 months' },
-  { label: 'VIP', price: 'RM2298', plan: 'OG50', details: '450GB x 36 months' },
-  { label: 'VVIP', price: 'RM3088', plan: 'OG60', details: '650GB x 36 months' },
+  { label: 'Premium', price: 'RM988', plan: 'FU35', details: '150GB x 18 months' },
+  { label: 'VIP', price: 'RM2298', plan: 'FU50', details: '300GB x 36 months' },
+  { label: 'VVIP', price: 'RM3088', plan: 'FU60', details: '500GB x 36 months' },
 ];
 
 const SPECIAL_NUMBER_BENEFITS = [
@@ -63,8 +63,8 @@ type PreloadBenefitsResponse = {
 const FALLBACK_MODAL_BENEFITS: Record<string, string[]> = {
   superlite: ['2GB Welcome Data', 'FREE PA Takaful RM10,000'],
   lite: ['2GB Welcome Data', '20GB Bonus Data', 'FREE PA Takaful RM30,000'],
-  pro: ['OG35', 'RM35 / 30 Days', 'FREE for 1 month', '250GB Data', 'Unlimited Calls', 'FREE PA Takaful RM30,000', 'FREE Life Insurance RM4,000'],
-  biz: ['OG60', 'RM60 / 30 Days', 'FREE for 1 month', '650GB Data', 'Unlimited Calls', 'FREE PA Takaful RM50,000', 'FREE Life Insurance RM4,000'],
+  pro: ['FU 35', 'RM35 / 30 Days', 'FREE for 1 month', '150GB Data', 'Unlimited Calls', 'FREE PA Takaful RM30,000', 'FREE Life Insurance RM4,000'],
+  biz: ['FU 60', 'RM60 / 30 Days', 'FREE for 1 month', '500GB Data', 'Unlimited Calls', 'FREE PA Takaful RM50,000', 'FREE Life Insurance RM4,000'],
 };
 
 function cleanModalBenefits(items?: string[]) {

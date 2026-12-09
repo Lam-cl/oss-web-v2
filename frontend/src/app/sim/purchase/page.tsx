@@ -448,7 +448,9 @@ function SIMPurchaseWizard() {
   const [selectedDataPlan, setSelectedDataPlan] = useState<DataPlan | null>(null);
 
   // Fetch plans from new API when entering step 1
-  const DYNAMIC_PLANS: DataPlan[] = apiPlans.map(p => {
+   const DYNAMIC_PLANS: DataPlan[] = apiPlans
+    .filter(p => !/OG/i.test(JSON.stringify(p)))
+    .map(p => {
     const nameRaw = (p.codeData2 || '').trim();
     const name = nameRaw.replace(/\s+/g, ''); // "FU35"
     const id = name.toLowerCase(); // "fu35"
@@ -487,9 +489,20 @@ function SIMPurchaseWizard() {
       : LITE_INSURANCE_OPTIONS;
   const insuranceById = Object.fromEntries(insuranceOptions.map(option => [option.id, option])) as Partial<Record<InsuranceTier, InsuranceOption>>;
 
+  // useEffect(() => {
+  //   getDataPlans('TWE', '').then(p => setApiPlans(p.length > 0 ? p : [])).catch(() => {});
+  // }, []);
+
   useEffect(() => {
-    getDataPlans('TWE', '').then(p => setApiPlans(p.length > 0 ? p : [])).catch(() => {});
-  }, []);
+  getDataPlans('TWE', '')
+    .then(p => {
+      const fuOnly = p.filter(plan =>
+        /^FU/i.test((plan.codeData2 || '').replace(/\s+/g, ''))
+      );
+      setApiPlans(fuOnly);
+    })
+    .catch(() => {});
+}, []);
 
   /* ── Step 1: Plan expand state ── */
   const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null);
@@ -1151,9 +1164,21 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
   const canNavigateToStep = (i: number) => !directCheckout && !isAdxDirectFlow && isStepCompleted(i) && !selectedNumber && !(readyBundle && i !== 0 && i !== 1);
   const showBackButton = !directCheckout && !(isSuperliteDirectFlow && step === 1) && !(isSuperlitePlusMode && step === 1);
   const showOrderDetailsShipping = step === 4 && simType !== 'esim';
-  const resolvedPackageBenefits = (choice: PackageChoice) => {
+  // const resolvedPackageBenefits = (choice: PackageChoice) => {
+  //   if (choice === 'superlite' || choice === 'lite') return PACKAGE_OPTIONS[choice].benefits;
+  //   return packageBenefits[choice] || PACKAGE_OPTIONS[choice].benefits;
+  // };
+
+    const resolvedPackageBenefits = (choice: PackageChoice) => {
     if (choice === 'superlite' || choice === 'lite') return PACKAGE_OPTIONS[choice].benefits;
-    return packageBenefits[choice] || PACKAGE_OPTIONS[choice].benefits;
+
+    const items = packageBenefits[choice] || PACKAGE_OPTIONS[choice].benefits;
+    const newData = choice === 'pro' ? '250GB Data' : '650GB Data';
+
+    // cari baris data GB (bukan welcome/bonus), tukar jadi angka baru
+    const idx = items.findIndex(b => /\d[\d,]*\s*GB/i.test(b) && !/welcome|bonus/i.test(b));
+    if (idx >= 0) return items.map((b, i) => (i === idx ? newData : b));
+    return [newData, ...items];
   };
   const packageIncludedBenefits = selectedPackage ? resolvedPackageBenefits(selectedPackage) : [];
 

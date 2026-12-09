@@ -215,7 +215,7 @@ const PACKAGE_OPTIONS: Record<PackageChoice, {
     price: 'RM49.50',
     data: 'PRO',
     tagline: '',
-    benefits: ['150GB Data', 'Unlimited Calls', 'FREE PA Takaful RM30,000', 'FREE Life Insurance RM4,000'],
+    benefits: ['250GB Data', 'Unlimited Calls', 'FREE PA Takaful RM30,000', 'FREE Life Insurance RM4,000'],
   },
   biz: {
     label: 'BIZ',
@@ -223,7 +223,7 @@ const PACKAGE_OPTIONS: Record<PackageChoice, {
     price: 'RM128',
     data: 'BIZ',
     tagline: '',
-    benefits: ['500GB Data', 'Unlimited Calls', 'FREE PA Takaful RM50,000', 'FREE Life Insurance RM4,000'],
+    benefits: ['650GB Data', 'Unlimited Calls', 'FREE PA Takaful RM50,000', 'FREE Life Insurance RM4,000'],
     popular: true,
   },
 };
@@ -321,17 +321,17 @@ function InfoTooltip({ text }: { text: string }) {
 
 const SPECIAL_NUMBER_BENEFITS: Record<string, { plan: string; freeMonths: number; benefits: string[] }> = {
   PREMIUM: {
-    plan: 'FU35 plan every month',
+    plan: 'OG35 plan every month',
     freeMonths: 18,
     benefits: ['PA Takaful @ RM50,000', 'Life Insurance @ RM4,000'],
   },
   VIP: {
-    plan: 'FU50 plan every month',
+    plan: 'OG50 plan every month',
     freeMonths: 36,
     benefits: ['PA Takaful @ RM50,000', 'Life Insurance @ RM4,000'],
   },
   VVIP: {
-    plan: 'FU60 plan every month',
+    plan: 'OG60 plan every month',
     freeMonths: 36,
     benefits: ['PA Takaful @ RM50,000', 'Life Insurance @ RM4,000'],
   },

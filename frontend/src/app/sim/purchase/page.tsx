@@ -173,7 +173,7 @@ og20: { physical: 11, esim: 12 },
 og35: { physical: 15, esim: 16 },
 og50: { physical: 17, esim: 18 },
 og60: { physical: 19, esim: 20 },
-//og100: { physical: /* new ID, see query /, esim: / new ID */ },
+og100: { physical: 46, esim: 47 },
 };
 
 
@@ -195,7 +195,7 @@ og20: { physical: 26, esim: 37 },
 og35: { physical: 28, esim: 38 },
 og50: { physical: 29, esim: 39 },
 og60: { physical: 30, esim: 40 },
-//og100: { physical: /* new ID /, esim: / new ID */ },
+og100: { physical: 48, esim: 49 },
 };
 
 const READY_BUNDLES: Record<ReadyBundleMode, { label: string; price: number; planId: { physical: number; esim: number } }> = {
@@ -514,7 +514,7 @@ const DYNAMIC_PLANS: DataPlan[] = apiPlans.map(p => {
   { id: 'og35',  name: 'OG35',  price: 35,  discountedAddon: 30,  data: '250 GB',   validity: '30 Days', calls: '3000 Min', badge5g: true },
   { id: 'og50',  name: 'OG50',  price: 50,  discountedAddon: 45,  data: '450 GB',   validity: '30 Days', calls: '3000 Min', badge5g: true },
   { id: 'og60',  name: 'OG60',  price: 60,  discountedAddon: 55,  data: '650 GB',   validity: '30 Days', calls: '3000 Min', badge5g: true, popular: true },
-  // { id: 'og100', name: 'OG100', price: 100, discountedAddon: 95,  data: '1,200 GB', validity: '30 Days', calls: '3000 Min', badge5g: true },
+  { id: 'og100', name: 'OG100', price: 100, discountedAddon: 95,  data: '1,200 GB', validity: '30 Days', calls: '3000 Min', badge5g: true },
 ];
   const insuranceOptions = isAdxDirectFlow
     ? ADX_SUPERLITE_INSURANCE_OPTIONS

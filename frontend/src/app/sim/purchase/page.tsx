@@ -324,12 +324,15 @@ function InfoTooltip({ text }: { text: string }) {
         type="button"
         className="info-tooltip-button"
         aria-label={text}
-        title={text}
         onClick={(event) => event.stopPropagation()}
       >
         i
       </button>
-      <span className="info-tooltip-bubble" role="tooltip">{text}</span>
+      <span className="info-tooltip-bubble" role="tooltip">
+        {text.split('\n').map((line, i) => (
+          <span key={i} style={{ display: 'block' }}>{line}</span>
+        ))}
+      </span>
     </span>
   );
 }
@@ -2264,7 +2267,7 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
         .info-tooltip-bubble {
           position: absolute; left: 50%; bottom: calc(100% + 8px);
           transform: translateX(-50%) translateY(4px);
-          width: max-content; max-width: 220px; padding: 8px 10px;
+         width: max-content; max-width: 280px; padding: 8px 10px;
           border-radius: 8px; background: #0f172a; color: #fff;
           font-size: 11px; line-height: 1.35; font-weight: 500;
           opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s;

@@ -427,6 +427,7 @@ function SIMPurchaseWizard() {
   const isSuperlitePlusMode = purchaseMode === 'superliteplus';
   const isSuperliteDirectFlow = simID === 'superlite' || retryPurchaseMode === 'superlite';
   const isAdxDirectFlow = isSuperliteDirectFlow || isSuperlitePlusMode;
+  
   const [step, setStep] = useState(() => getInitialStep(simID));
   const [direction, setDirection] = useState(1);
   const [BASE_SIM_PRICE, setBasePrice] = useState(DEFAULT_BASE_SIM_PRICE);
@@ -962,7 +963,7 @@ const baseSimDisplay = isSuperlitePlusMode && effectiveBasePrice === 0 ? 'FREE' 
   /* ── Navigation ── */
   const canGoNext = (): boolean => {
     if (step === 0) return !!selectedPackage;
-    if (step === 1) return !(!isSuperliteDirectFlow && hasReferral && !promoterName) && (simType !== 'esim' || esimConfirmed);
+    if (step === 1) return !(!isSuperliteDirectFlow && !isSuperlitePlusMode && hasReferral && !promoterName) && (simType !== 'esim' || esimConfirmed);
     if (step === 2) return true;
     if (step === 3) return true;
     if (step === 4) return !!(form.fullName && form.email && form.phone && form.nric && form.address1 && form.city && form.postcode);
@@ -978,7 +979,7 @@ const baseSimDisplay = isSuperlitePlusMode && effectiveBasePrice === 0 ? 'FREE' 
       setError('Please confirm that your device supports e-SIM before proceeding.');
       return;
     }
-    if (step === 1 && !isSuperliteDirectFlow && hasReferral && !promoterName) {
+    if (step === 1 && !isSuperliteDirectFlow && !isSuperlitePlusMode && hasReferral && !promoterName) {
       setError('Please enter a valid Referral ID before proceeding.');
       return;
     }
@@ -1663,8 +1664,8 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
               )}
               {error && <p style={{ color: '#ef4444', fontSize: 13, marginTop: 12 }}>{error}</p>}
 
-              {!isSuperliteDirectFlow && (
-                <>
+             {!isSuperliteDirectFlow && !isSuperlitePlusMode && (
+  <>
                   {/* Referral ID Section */}
                   <div style={{ ...cardStyle, marginTop: 24 }}>
                     <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Do you have a Referral ID?</h3>
@@ -1754,7 +1755,9 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
 )}
 
               <div className="plans-grid-fu">
-                {OG_PLANS.map(plan => {
+                {[...OG_PLANS]
+  .sort((a, b) => (b.id === 'og60' ? 1 : 0) - (a.id === 'og60' ? 1 : 0))
+  .map(plan => {
                   const active = selectedDataPlan?.id === plan.id;
                   const expanded = expandedPlanId === plan.id;
                   return (
@@ -1930,7 +1933,7 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
               <div className="purchase-grid-details-checkout">
                 {/* ── LEFT: Customer + Shipping ── */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                  {!isSuperliteDirectFlow && hasReferral && promoterName && (
+                  {!isSuperliteDirectFlow && !isSuperlitePlusMode && hasReferral && promoterName && (
                     <div className="checkout-referral-card">
                       <div className="checkout-referral-icon" aria-hidden="true">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none">

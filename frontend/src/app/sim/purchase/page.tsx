@@ -51,9 +51,9 @@ const PAYMENT_METHODS = [
 ] as const;
 
 const ESIM_COMPATIBLE_DEVICES_URL = 'https://www.tonewow.com/esim-devices';
-const NO_ADD_ON_TOOLTIP = 'FREE 2GB welcome data upon SIM activation. Subscribe to any FU plan within 7 days to get the 20GB bonus.';
+const NO_ADD_ON_TOOLTIP = 'FREE 2GB welcome data upon SIM activation. Subscribe to any OG plan within 7 days to get the 20GB bonus.';
 const SUPERLITE_NO_ADD_ON_TOOLTIP = 'FREE 2GB welcome data upon registration.';
-const BASIC_TAKAFUL_TOOLTIP = 'Granted when you subscribe to any FU Data Plan within 7 days after activation.';
+const BASIC_TAKAFUL_TOOLTIP = 'Granted when you subscribe to any OG Data Plan within 7 days after activation.';
 const SUPERLITE_BASIC_TOOLTIP = 'Minimum reload of RM30/month required.';
 
 function getOssPaymentUrl() {
@@ -448,12 +448,10 @@ function SIMPurchaseWizard() {
   const [selectedDataPlan, setSelectedDataPlan] = useState<DataPlan | null>(null);
 
   // Fetch plans from new API when entering step 1
-   const DYNAMIC_PLANS: DataPlan[] = apiPlans
-    .filter(p => !/OG/i.test(JSON.stringify(p)))
-    .map(p => {
+const DYNAMIC_PLANS: DataPlan[] = apiPlans.map(p => {
     const nameRaw = (p.codeData2 || '').trim();
-    const name = nameRaw.replace(/\s+/g, ''); // "FU35"
-    const id = name.toLowerCase(); // "fu35"
+    const name = nameRaw.replace(/\s+/g, ''); // "OG35"
+    const id = name.toLowerCase(); // "og35"
     const price = parseFloat(p.codeData3) || 0;
     const descLines = (p.codeDesc || '').split(/[\r\n]+/).filter(Boolean);
     const totalGB = descLines
@@ -469,19 +467,18 @@ function SIMPurchaseWizard() {
       validity: validityLine.trim(),
       calls: callsLine.replace(/,/g, '').trim(),
       badge5g: true,
-      popular: name === 'FU60',
+      popular: name === 'OG60',
     };
   });
 
-  const FU_PLANS: DataPlan[] = DYNAMIC_PLANS.length > 0 ? DYNAMIC_PLANS : [
-    { id: 'fu60',  name: 'FU60',  price: 60,  discountedAddon: 55,  data: '500 GB', validity: '30 Days', calls: '*Unlimited', badge5g: true, popular: true },
-    { id: 'fu10',  name: 'FU10',  price: 10,  discountedAddon: 8,   data: '12 GB',  validity: '10 Days', calls: '100 Min',    badge5g: true },
-    { id: 'fu20',  name: 'FU20',  price: 20,  discountedAddon: 17,  data: '35 GB',  validity: '20 Days', calls: 'Unlimited', badge5g: true },
-    { id: 'fu35',  name: 'FU35',  price: 35,  discountedAddon: 30,  data: '150 GB', validity: '30 Days', calls: '*Unlimited', badge5g: true },
-    { id: 'fu50',  name: 'FU50',  price: 50,  discountedAddon: 45,  data: '300 GB', validity: '30 Days', calls: '*Unlimited', badge5g: true },
-    { id: 'fu80',  name: 'FU80',  price: 80,  discountedAddon: 75,  data: '650 GB', validity: '30 Days', calls: '*Unlimited', badge5g: true },
-    { id: 'fu120', name: 'FU120', price: 120, discountedAddon: 115, data: '800 GB', validity: '30 Days', calls: '*Unlimited', badge5g: true },
-  ];
+ const FU_PLANS: DataPlan[] = DYNAMIC_PLANS.length > 0 ? DYNAMIC_PLANS : [
+  { id: 'og10',  name: 'OG10',  price: 10,  discountedAddon: 5,   data: '15 GB',    validity: '10 Days', calls: '3000 Min', badge5g: true },
+  { id: 'og20',  name: 'OG20',  price: 20,  discountedAddon: 15,  data: '40 GB',    validity: '20 Days', calls: '3000 Min', badge5g: true },
+  { id: 'og35',  name: 'OG35',  price: 35,  discountedAddon: 30,  data: '250 GB',   validity: '30 Days', calls: '3000 Min', badge5g: true },
+  { id: 'og50',  name: 'OG50',  price: 50,  discountedAddon: 45,  data: '450 GB',   validity: '30 Days', calls: '3000 Min', badge5g: true },
+  { id: 'og60',  name: 'OG60',  price: 60,  discountedAddon: 55,  data: '650 GB',   validity: '30 Days', calls: '3000 Min', badge5g: true, popular: true },
+  { id: 'og100', name: 'OG100', price: 100, discountedAddon: 95,  data: '1,200 GB', validity: '30 Days', calls: '3000 Min', badge5g: true },
+];
   const insuranceOptions = isAdxDirectFlow
     ? ADX_SUPERLITE_INSURANCE_OPTIONS
     : isSuperliteMode
@@ -493,13 +490,13 @@ function SIMPurchaseWizard() {
   //   getDataPlans('TWE', '').then(p => setApiPlans(p.length > 0 ? p : [])).catch(() => {});
   // }, []);
 
-  useEffect(() => {
+ useEffect(() => {
   getDataPlans('TWE', '')
     .then(p => {
-      const fuOnly = p.filter(plan =>
-        /^FU/i.test((plan.codeData2 || '').replace(/\s+/g, ''))
+      const ogOnly = p.filter(plan =>
+        /^OG/i.test((plan.codeData2 || '').replace(/\s+/g, ''))
       );
-      setApiPlans(fuOnly);
+      setApiPlans(ogOnly);
     })
     .catch(() => {});
 }, []);
@@ -592,11 +589,11 @@ function SIMPurchaseWizard() {
 
     if (isSuperlitePlusMode) {
       
-      const fu35 = FU_PLANS.find(p => p.id.replace(/\s+/g, '').toLowerCase() === 'fu35');
-      if (fu35 && (selectedDataPlan?.id !== fu35.id || selectedDataPlan?.price !== fu35.price || selectedDataPlan?.data !== fu35.data)) {
-        setSelectedDataPlan(fu35);
-        setExpandedPlanId(fu35.id);
-      }
+  const og35 = FU_PLANS.find(p => p.id.replace(/\s+/g, '').toLowerCase() === 'og35');
+if (og35 && (selectedDataPlan?.id !== og35.id || selectedDataPlan?.price !== og35.price || selectedDataPlan?.data !== og35.data)) {
+  setSelectedDataPlan(og35);
+  setExpandedPlanId(og35.id);
+}
       return;
     }
 
@@ -612,7 +609,7 @@ function SIMPurchaseWizard() {
   useEffect(() => {
     if (step === 2 && !selectedDataPlan && !planAutoSelected.current && FU_PLANS.length > 0) {
       const featuredPlan = FU_PLANS.find(p => p.popular)
-        || FU_PLANS.find(p => p.id.replace(/\s+/g, '').toLowerCase() === 'fu60')
+        || FU_PLANS.find(p => p.id.replace(/\s+/g, '').toLowerCase() === 'og60')
         || FU_PLANS[0];
       if (featuredPlan) {
         setSelectedDataPlan(featuredPlan);
@@ -1252,7 +1249,7 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
         )}
         {superliteDiscount > 0 && (
   <div className="sidebar-order-row">
-    <span>SIM Discount (FU Subscription)</span>
+    <span>SIM Discount (OG Subscription)</span>
     <span style={{ color: '#16a34a', fontWeight: 700 }}>- {formatRM(superliteDiscount)}</span>
   </div>
 )}
@@ -1994,7 +1991,7 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
                           )}
                           {superliteDiscount > 0 && (
   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
-    <span>SIM Discount (FU Subscription)</span>
+    <span>SIM Discount (OG Subscription)</span>
     <span style={{ fontWeight: 600, color: '#16a34a' }}>- {formatRM(superliteDiscount)}</span>
   </div>
 )}

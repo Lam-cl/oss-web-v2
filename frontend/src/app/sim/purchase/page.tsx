@@ -51,9 +51,9 @@ const PAYMENT_METHODS = [
 ] as const;
 
 const ESIM_COMPATIBLE_DEVICES_URL = 'https://www.tonewow.com/esim-devices';
-const NO_ADD_ON_TOOLTIP = 'FREE 2GB welcome data upon SIM activation. Subscribe to any OG plan within 7 days to get the 20GB bonus.';
+const NO_ADD_ON_TOOLTIP = 'FREE 2GB welcome data upon SIM activation. Subscribe to any FU plan within 7 days to get the 20GB bonus.';
 const SUPERLITE_NO_ADD_ON_TOOLTIP = 'FREE 2GB welcome data upon registration.';
-const BASIC_TAKAFUL_TOOLTIP = 'Granted when you subscribe to any OG Data Plan within 7 days after activation.';
+const BASIC_TAKAFUL_TOOLTIP = 'Granted when you subscribe to any FU Data Plan within 7 days after activation.';
 const SUPERLITE_BASIC_TOOLTIP = 'Minimum reload of RM30/month required.';
 
 function getOssPaymentUrl() {
@@ -215,7 +215,7 @@ const PACKAGE_OPTIONS: Record<PackageChoice, {
     price: 'RM49.50',
     data: 'PRO',
     tagline: '',
-    benefits: ['250GB Data', 'Unlimited Calls', 'FREE PA Takaful RM30,000', 'FREE Life Insurance RM4,000'],
+    benefits: ['150GB Data', 'Unlimited Calls', 'FREE PA Takaful RM30,000', 'FREE Life Insurance RM4,000'],
   },
   biz: {
     label: 'BIZ',
@@ -223,7 +223,7 @@ const PACKAGE_OPTIONS: Record<PackageChoice, {
     price: 'RM128',
     data: 'BIZ',
     tagline: '',
-    benefits: ['650GB Data', 'Unlimited Calls', 'FREE PA Takaful RM50,000', 'FREE Life Insurance RM4,000'],
+    benefits: ['500GB Data', 'Unlimited Calls', 'FREE PA Takaful RM50,000', 'FREE Life Insurance RM4,000'],
     popular: true,
   },
 };
@@ -302,20 +302,13 @@ const POSKOD_MAP: Record<string, [string, string]> = {
 
 const PLAN_DISCOUNT = 5;
 
-const PLAN_SPEED_INFO: Record<string, { hi: string; capped: string }> = {
-  og10:  { hi: '-',      capped: '15 GB' },
-  og20:  { hi: '20 GB',  capped: '20 GB' },
-  og35:  { hi: '125 GB', capped: '125 GB' },
-  og50:  { hi: '225 GB', capped: '225 GB' },
-  og60:  { hi: '325 GB', capped: '325 GB' },
-  og100: { hi: '600 GB', capped: '600 GB' },
-};
+// const PLAN_RENAME: Record<string, string> = {
+//   FU35: 'OG30',
+// };
+// const og = (s: string) =>
+//   s.replace(/FU(\d+\+?)/gi, (_, n) => PLAN_RENAME['FU' + n.toUpperCase()] || 'OG' + n);
 
-function getPlanSpeedTooltip(planId: string): string | null {
-  const info = PLAN_SPEED_INFO[planId.replace(/\s+/g, '').toLowerCase()];
-  if (!info) return null;
-  return `4G/5G Hi-Speed: ${info.hi}\nCapped Speed @ 20Mbps: ${info.capped}`;
-}
+
 
 function InfoTooltip({ text }: { text: string }) {
   return (
@@ -324,32 +317,29 @@ function InfoTooltip({ text }: { text: string }) {
         type="button"
         className="info-tooltip-button"
         aria-label={text}
+        title={text}
         onClick={(event) => event.stopPropagation()}
       >
         i
       </button>
-      <span className="info-tooltip-bubble" role="tooltip">
-        {text.split('\n').map((line, i) => (
-          <span key={i} style={{ display: 'block' }}>{line}</span>
-        ))}
-      </span>
+      <span className="info-tooltip-bubble" role="tooltip">{text}</span>
     </span>
   );
 }
 
 const SPECIAL_NUMBER_BENEFITS: Record<string, { plan: string; freeMonths: number; benefits: string[] }> = {
   PREMIUM: {
-    plan: 'OG35 plan every month',
+    plan: 'FU35 plan every month',
     freeMonths: 18,
     benefits: ['PA Takaful @ RM50,000', 'Life Insurance @ RM4,000'],
   },
   VIP: {
-    plan: 'OG50 plan every month',
+    plan: 'FU50 plan every month',
     freeMonths: 36,
     benefits: ['PA Takaful @ RM50,000', 'Life Insurance @ RM4,000'],
   },
   VVIP: {
-    plan: 'OG60 plan every month',
+    plan: 'FU60 plan every month',
     freeMonths: 36,
     benefits: ['PA Takaful @ RM50,000', 'Life Insurance @ RM4,000'],
   },
@@ -466,10 +456,10 @@ function SIMPurchaseWizard() {
   const [selectedDataPlan, setSelectedDataPlan] = useState<DataPlan | null>(null);
 
   // Fetch plans from new API when entering step 1
-const DYNAMIC_PLANS: DataPlan[] = apiPlans.map(p => {
+  const DYNAMIC_PLANS: DataPlan[] = apiPlans.map(p => {
     const nameRaw = (p.codeData2 || '').trim();
-    const name = nameRaw.replace(/\s+/g, ''); // "OG35"
-    const id = name.toLowerCase(); // "og35"
+    const name = nameRaw.replace(/\s+/g, ''); // "FU35"
+    const id = name.toLowerCase(); // "fu35"
     const price = parseFloat(p.codeData3) || 0;
     const descLines = (p.codeDesc || '').split(/[\r\n]+/).filter(Boolean);
     const totalGB = descLines
@@ -485,18 +475,19 @@ const DYNAMIC_PLANS: DataPlan[] = apiPlans.map(p => {
       validity: validityLine.trim(),
       calls: callsLine.replace(/,/g, '').trim(),
       badge5g: true,
-      popular: name === 'OG60',
+      popular: name === 'FU60',
     };
   });
 
- const FU_PLANS: DataPlan[] = DYNAMIC_PLANS.length > 0 ? DYNAMIC_PLANS : [
-  { id: 'og10',  name: 'OG10',  price: 10,  discountedAddon: 5,   data: '15 GB',    validity: '10 Days', calls: '3000 Min', badge5g: true },
-  { id: 'og20',  name: 'OG20',  price: 20,  discountedAddon: 15,  data: '40 GB',    validity: '20 Days', calls: '3000 Min', badge5g: true },
-  { id: 'og35',  name: 'OG35',  price: 35,  discountedAddon: 30,  data: '250 GB',   validity: '30 Days', calls: '3000 Min', badge5g: true },
-  { id: 'og50',  name: 'OG50',  price: 50,  discountedAddon: 45,  data: '450 GB',   validity: '30 Days', calls: '3000 Min', badge5g: true },
-  { id: 'og60',  name: 'OG60',  price: 60,  discountedAddon: 55,  data: '650 GB',   validity: '30 Days', calls: '3000 Min', badge5g: true, popular: true },
-  { id: 'og100', name: 'OG100', price: 100, discountedAddon: 95,  data: '1,200 GB', validity: '30 Days', calls: '3000 Min', badge5g: true },
-];
+  const FU_PLANS: DataPlan[] = DYNAMIC_PLANS.length > 0 ? DYNAMIC_PLANS : [
+    { id: 'fu60',  name: 'FU60',  price: 60,  discountedAddon: 55,  data: '500 GB', validity: '30 Days', calls: '*Unlimited', badge5g: true, popular: true },
+    { id: 'fu10',  name: 'FU10',  price: 10,  discountedAddon: 8,   data: '12 GB',  validity: '10 Days', calls: '100 Min',    badge5g: true },
+    { id: 'fu20',  name: 'FU20',  price: 20,  discountedAddon: 17,  data: '35 GB',  validity: '20 Days', calls: 'Unlimited', badge5g: true },
+    { id: 'fu35',  name: 'FU35',  price: 35,  discountedAddon: 30,  data: '150 GB', validity: '30 Days', calls: '*Unlimited', badge5g: true },
+    { id: 'fu50',  name: 'FU50',  price: 50,  discountedAddon: 45,  data: '300 GB', validity: '30 Days', calls: '*Unlimited', badge5g: true },
+    { id: 'fu80',  name: 'FU80',  price: 80,  discountedAddon: 75,  data: '650 GB', validity: '30 Days', calls: '*Unlimited', badge5g: true },
+    { id: 'fu120', name: 'FU120', price: 120, discountedAddon: 115, data: '800 GB', validity: '30 Days', calls: '*Unlimited', badge5g: true },
+  ];
   const insuranceOptions = isAdxDirectFlow
     ? ADX_SUPERLITE_INSURANCE_OPTIONS
     : isSuperliteMode
@@ -504,20 +495,9 @@ const DYNAMIC_PLANS: DataPlan[] = apiPlans.map(p => {
       : LITE_INSURANCE_OPTIONS;
   const insuranceById = Object.fromEntries(insuranceOptions.map(option => [option.id, option])) as Partial<Record<InsuranceTier, InsuranceOption>>;
 
-  // useEffect(() => {
-  //   getDataPlans('TWE', '').then(p => setApiPlans(p.length > 0 ? p : [])).catch(() => {});
-  // }, []);
-
- useEffect(() => {
-  getDataPlans('TWE', '')
-    .then(p => {
-      const ogOnly = p.filter(plan =>
-        /^OG/i.test((plan.codeData2 || '').replace(/\s+/g, ''))
-      );
-      setApiPlans(ogOnly);
-    })
-    .catch(() => {});
-}, []);
+  useEffect(() => {
+    getDataPlans('TWE', '').then(p => setApiPlans(p.length > 0 ? p : [])).catch(() => {});
+  }, []);
 
   /* ── Step 1: Plan expand state ── */
   const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null);
@@ -607,11 +587,11 @@ const DYNAMIC_PLANS: DataPlan[] = apiPlans.map(p => {
 
     if (isSuperlitePlusMode) {
       
-  const og35 = FU_PLANS.find(p => p.id.replace(/\s+/g, '').toLowerCase() === 'og35');
-if (og35 && (selectedDataPlan?.id !== og35.id || selectedDataPlan?.price !== og35.price || selectedDataPlan?.data !== og35.data)) {
-  setSelectedDataPlan(og35);
-  setExpandedPlanId(og35.id);
-}
+      const fu35 = FU_PLANS.find(p => p.id.replace(/\s+/g, '').toLowerCase() === 'fu35');
+      if (fu35 && (selectedDataPlan?.id !== fu35.id || selectedDataPlan?.price !== fu35.price || selectedDataPlan?.data !== fu35.data)) {
+        setSelectedDataPlan(fu35);
+        setExpandedPlanId(fu35.id);
+      }
       return;
     }
 
@@ -627,7 +607,7 @@ if (og35 && (selectedDataPlan?.id !== og35.id || selectedDataPlan?.price !== og3
   useEffect(() => {
     if (step === 2 && !selectedDataPlan && !planAutoSelected.current && FU_PLANS.length > 0) {
       const featuredPlan = FU_PLANS.find(p => p.popular)
-        || FU_PLANS.find(p => p.id.replace(/\s+/g, '').toLowerCase() === 'og60')
+        || FU_PLANS.find(p => p.id.replace(/\s+/g, '').toLowerCase() === 'fu60')
         || FU_PLANS[0];
       if (featuredPlan) {
         setSelectedDataPlan(featuredPlan);
@@ -999,7 +979,7 @@ const goBack = () => {
 
       const promoterId = hasPromoter ? `${form.promoterPrefix}-${form.promoterCode}` : '';
       const paymentRefNo = `${paymentMethod}${refNo}`;
-      const paymentReferralCode = hasPromoter ? promoterId : '';
+      let paymentReferralCode = hasPromoter ? twpReferenceID || promoterId : '';
       let paymentTwpReferenceID = hasPromoter ? twpReferenceID : '';
       let paymentAlloReferenceID = hasPromoter ? alloReferenceID : '';
       let referralContextToken = '';
@@ -1038,6 +1018,7 @@ const goBack = () => {
         if (!contextRes.ok || !contextData?.token || !contextData?.referenceID) {
           throw new Error(contextData?.error || 'Unable to secure the TWP referral. Please try again.');
         }
+        paymentReferralCode = contextData.referenceID;
         paymentTwpReferenceID = contextData.referenceID;
         paymentAlloReferenceID = contextData.referenceID;
         referralContextToken = contextData.token;
@@ -1179,21 +1160,9 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
   const canNavigateToStep = (i: number) => !directCheckout && !isAdxDirectFlow && isStepCompleted(i) && !selectedNumber && !(readyBundle && i !== 0 && i !== 1);
   const showBackButton = !directCheckout && !(isSuperliteDirectFlow && step === 1) && !(isSuperlitePlusMode && step === 1);
   const showOrderDetailsShipping = step === 4 && simType !== 'esim';
-  // const resolvedPackageBenefits = (choice: PackageChoice) => {
-  //   if (choice === 'superlite' || choice === 'lite') return PACKAGE_OPTIONS[choice].benefits;
-  //   return packageBenefits[choice] || PACKAGE_OPTIONS[choice].benefits;
-  // };
-
-    const resolvedPackageBenefits = (choice: PackageChoice) => {
+  const resolvedPackageBenefits = (choice: PackageChoice) => {
     if (choice === 'superlite' || choice === 'lite') return PACKAGE_OPTIONS[choice].benefits;
-
-    const items = packageBenefits[choice] || PACKAGE_OPTIONS[choice].benefits;
-    const newData = choice === 'pro' ? '250GB Data' : '650GB Data';
-
-    // cari baris data GB (bukan welcome/bonus), tukar jadi angka baru
-    const idx = items.findIndex(b => /\d[\d,]*\s*GB/i.test(b) && !/welcome|bonus/i.test(b));
-    if (idx >= 0) return items.map((b, i) => (i === idx ? newData : b));
-    return [newData, ...items];
+    return packageBenefits[choice] || PACKAGE_OPTIONS[choice].benefits;
   };
   const packageIncludedBenefits = selectedPackage ? resolvedPackageBenefits(selectedPackage) : [];
 
@@ -1267,7 +1236,7 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
         )}
         {superliteDiscount > 0 && (
   <div className="sidebar-order-row">
-    <span>SIM Discount (OG Subscription)</span>
+    <span>SIM Discount (FU Subscription)</span>
     <span style={{ color: '#16a34a', fontWeight: 700 }}>- {formatRM(superliteDiscount)}</span>
   </div>
 )}
@@ -1722,7 +1691,7 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
           {/* ════════════ STEP 2: Choose Plan ════════════ */}
           {step === 2 && (
             <div>
-              <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Pick Your OG Data Plan</h2>
+              <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Pick Your Data Plan</h2>
               {!isSuperliteMode && (
                 <p style={{ color: '#64748b', marginBottom: 24, fontSize: 14 }}>Enjoy RM30,000 Insurance Included</p>
               )}
@@ -1751,7 +1720,7 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                            <h3 className="fu-plan-name">{plan.name}</h3>
+                            <h3 className="fu-plan-name">Prepaid {plan.name}</h3>
                             {plan.badge5g && <span className="fu-plan-5g-inline">5G</span>}
                           </div>
                           <p className="fu-plan-data">{plan.data}</p>
@@ -1771,11 +1740,10 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
                       {expanded && (
                         <div className="fu-plan-body" style={{ border: `1.5px solid ${active ? '#0074be' : '#e2e8f0'}`, borderTop: 'none', borderRadius: '0 0 14px 14px' }}>
                           <div className="fu-plan-features">
-                           <div className="fu-plan-feature">
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="#0074be"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" /></svg>
-  <span>Data 5G/4G <strong>{plan.data}</strong></span>
-  {getPlanSpeedTooltip(plan.id) && <InfoTooltip text={getPlanSpeedTooltip(plan.id)!} />}
-</div>
+                            <div className="fu-plan-feature">
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="#0074be"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" /></svg>
+                              <span>Data 5G/4G <strong>{plan.data}</strong></span>
+                            </div>
                             <div className="fu-plan-feature">
                               <svg width="18" height="18" viewBox="0 0 24 24" fill="#0074be"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" /></svg>
                               <span><strong>{plan.calls}</strong> Calls</span>
@@ -2010,7 +1978,7 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
                           )}
                           {superliteDiscount > 0 && (
   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
-    <span>SIM Discount (OG Subscription)</span>
+    <span>SIM Discount (FU Subscription)</span>
     <span style={{ fontWeight: 600, color: '#16a34a' }}>- {formatRM(superliteDiscount)}</span>
   </div>
 )}
@@ -2267,7 +2235,7 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
         .info-tooltip-bubble {
           position: absolute; left: 50%; bottom: calc(100% + 8px);
           transform: translateX(-50%) translateY(4px);
-         width: max-content; max-width: 280px; padding: 8px 10px;
+          width: max-content; max-width: 220px; padding: 8px 10px;
           border-radius: 8px; background: #0f172a; color: #fff;
           font-size: 11px; line-height: 1.35; font-weight: 500;
           opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s;
@@ -2703,3 +2671,4 @@ export default function SIMPurchasePage() {
     </Suspense>
   );
 }
+

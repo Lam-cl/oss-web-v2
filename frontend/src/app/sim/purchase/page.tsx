@@ -495,9 +495,16 @@ function SIMPurchaseWizard() {
       : LITE_INSURANCE_OPTIONS;
   const insuranceById = Object.fromEntries(insuranceOptions.map(option => [option.id, option])) as Partial<Record<InsuranceTier, InsuranceOption>>;
 
-  useEffect(() => {
-    getDataPlans('TWE', '').then(p => setApiPlans(p.length > 0 ? p : [])).catch(() => {});
-  }, []);
+useEffect(() => {
+  getDataPlans('TWE', '')
+    .then(p => {
+      const fuOnly = p.filter(plan =>
+        /^FU/i.test((plan.codeData2 || '').replace(/\s+/g, ''))
+      );
+      setApiPlans(fuOnly);
+    })
+    .catch(() => {});
+}, []);
 
   /* ── Step 1: Plan expand state ── */
   const [expandedPlanId, setExpandedPlanId] = useState<string | null>(null);

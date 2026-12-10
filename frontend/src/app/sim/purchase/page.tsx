@@ -302,6 +302,21 @@ const POSKOD_MAP: Record<string, [string, string]> = {
 
 const PLAN_DISCOUNT = 5;
 
+const PLAN_SPEED_INFO: Record<string, { hi: string; capped: string }> = {
+  og10:  { hi: '-',      capped: '15 GB' },
+  og20:  { hi: '20 GB',  capped: '20 GB' },
+  og35:  { hi: '125 GB', capped: '125 GB' },
+  og50:  { hi: '225 GB', capped: '225 GB' },
+  og60:  { hi: '325 GB', capped: '325 GB' },
+  og100: { hi: '600 GB', capped: '600 GB' },
+};
+
+function getPlanSpeedTooltip(planId: string): string | null {
+  const info = PLAN_SPEED_INFO[planId.replace(/\s+/g, '').toLowerCase()];
+  if (!info) return null;
+  return `4G/5G Hi-Speed: ${info.hi}\nCapped Speed @ 20Mbps: ${info.capped}`;
+}
+
 function InfoTooltip({ text }: { text: string }) {
   return (
     <span className="info-tooltip-wrap">
@@ -1704,7 +1719,7 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
           {/* ════════════ STEP 2: Choose Plan ════════════ */}
           {step === 2 && (
             <div>
-              <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Pick Your Data Plan</h2>
+              <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Pick Your OG Data Plan</h2>
               {!isSuperliteMode && (
                 <p style={{ color: '#64748b', marginBottom: 24, fontSize: 14 }}>Enjoy RM30,000 Insurance Included</p>
               )}
@@ -1733,7 +1748,7 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                            <h3 className="fu-plan-name">Prepaid {plan.name}</h3>
+                            <h3 className="fu-plan-name">{plan.name}</h3>
                             {plan.badge5g && <span className="fu-plan-5g-inline">5G</span>}
                           </div>
                           <p className="fu-plan-data">{plan.data}</p>
@@ -1753,10 +1768,11 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
                       {expanded && (
                         <div className="fu-plan-body" style={{ border: `1.5px solid ${active ? '#0074be' : '#e2e8f0'}`, borderTop: 'none', borderRadius: '0 0 14px 14px' }}>
                           <div className="fu-plan-features">
-                            <div className="fu-plan-feature">
-                              <svg width="18" height="18" viewBox="0 0 24 24" fill="#0074be"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" /></svg>
-                              <span>Data 5G/4G <strong>{plan.data}</strong></span>
-                            </div>
+                           <div className="fu-plan-feature">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="#0074be"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" /></svg>
+  <span>Data 5G/4G <strong>{plan.data}</strong></span>
+  {getPlanSpeedTooltip(plan.id) && <InfoTooltip text={getPlanSpeedTooltip(plan.id)!} />}
+</div>
                             <div className="fu-plan-feature">
                               <svg width="18" height="18" viewBox="0 0 24 24" fill="#0074be"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" /></svg>
                               <span><strong>{plan.calls}</strong> Calls</span>

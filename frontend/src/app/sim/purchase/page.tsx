@@ -497,7 +497,7 @@ const DYNAMIC_PLANS: DataPlan[] = apiPlans.map(p => {
       .reduce((sum, l) => { const m = l.match(/([\d,]+)\s*GB/i); return sum + (m ? parseInt(m[1].replace(/,/g, '')) : 0); }, 0);
     const dataDisplay = `${totalGB.toLocaleString()} GB`;
     const validityLine = descLines.find(l => /day/i.test(l)) || '30 Days Validity';
-    const callsLine = descLines.find(l => /min/i.test(l)) || 'Unlimited Calls';
+    const callsLine = descLines.find(l => /min/i.test(l)) || 'Unlimited Calls*';
     return {
       id, name, price,
       discountedAddon: Math.max(0, price - 5),
@@ -613,7 +613,7 @@ useEffect(() => {
       discountedAddon: Math.max(0, price - 5),
       data: `${totalGB.toLocaleString()} GB`,
       validity: (descLines.find(l => /day/i.test(l)) || '30 Days Validity').trim(),
-      calls: (descLines.find(l => /min/i.test(l)) || 'Unlimited Calls').replace(/,/g, '').trim(),
+      calls: (descLines.find(l => /min/i.test(l)) || 'Unlimited Calls*').replace(/,/g, '').trim(),
       badge5g: true, popular: false,
     });
     setSimType('physical');

@@ -1205,17 +1205,19 @@ setTimeout(() => { window.location.href = paymentUrl; }, 500);
   //   return packageBenefits[choice] || PACKAGE_OPTIONS[choice].benefits;
   // };
 
-    const resolvedPackageBenefits = (choice: PackageChoice) => {
-    if (choice === 'superlite' || choice === 'lite') return PACKAGE_OPTIONS[choice].benefits;
+const resolvedPackageBenefits = (choice: PackageChoice) => {
+  if (choice === 'superlite' || choice === 'lite') return PACKAGE_OPTIONS[choice].benefits;
 
-    const items = packageBenefits[choice] || PACKAGE_OPTIONS[choice].benefits;
-    const newData = choice === 'pro' ? '250GB Data' : '650GB Data';
+  const items = (packageBenefits[choice] || PACKAGE_OPTIONS[choice].benefits)
+    // tambah * kat Unlimited Calls kalau belum ada
+    .map(b => (/unlimited calls/i.test(b) && !b.trim().endsWith('*') ? `${b.trim()}*` : b));
 
-    // cari baris data GB (bukan welcome/bonus), tukar jadi angka baru
-    const idx = items.findIndex(b => /\d[\d,]*\s*GB/i.test(b) && !/welcome|bonus/i.test(b));
-    if (idx >= 0) return items.map((b, i) => (i === idx ? newData : b));
-    return [newData, ...items];
-  };
+  const newData = choice === 'pro' ? '250GB Data' : '650GB Data';
+
+  const idx = items.findIndex(b => /\d[\d,]*\s*GB/i.test(b) && !/welcome|bonus/i.test(b));
+  if (idx >= 0) return items.map((b, i) => (i === idx ? newData : b));
+  return [newData, ...items];
+};
   const packageIncludedBenefits = selectedPackage ? resolvedPackageBenefits(selectedPackage) : [];
 
   /* ══════════════════════════════════════════════════════

@@ -1,15 +1,15 @@
 'use client';
 
-export type DeviceType = 'ios' | 'android' | 'other';
+import { deviceFromUserAgent, type DeviceType } from '@/lib/appRegisterLink';
+
+export type { DeviceType };
 
 export function detectDeviceType(): DeviceType {
-  const ua = navigator.userAgent || '';
-  const platform = navigator.platform || '';
-  const isIpadOS = platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-
-  if (/iPhone|iPad|iPod/i.test(ua) || isIpadOS) return 'ios';
-  if (/Android/i.test(ua)) return 'android';
-  return 'other';
+  const device = deviceFromUserAgent(navigator.userAgent);
+  if (device !== 'other' || !(navigator.maxTouchPoints > 1)) return device;
+  // An iPad calls itself a Mac; an Android phone showing the "desktop site" calls itself Linux.
+  if (navigator.platform === 'MacIntel') return 'ios';
+  return /^Linux/.test(navigator.platform || '') ? 'android' : 'other';
 }
 
 export function copyText(text: string): Promise<void> {

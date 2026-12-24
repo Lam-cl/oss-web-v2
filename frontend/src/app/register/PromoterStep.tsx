@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
-import { appRegisterUrl, HQ_CODE, type Promoter } from '@/lib/appRegisterLink';
+import { headers } from 'next/headers';
+import { deviceFromUserAgent, HQ_CODE, type Promoter } from '@/lib/appRegisterLink';
 import { getReferralProfile, type ReferralProfile } from '@/lib/referralProfile';
 import RegisterActions from './RegisterActions';
 import styles from './register.module.css';
@@ -24,7 +25,7 @@ type Answer = { name?: string; checking?: boolean };
  */
 export default function PromoterStep({ promoter, name, unreadable, serial }: PromoterStepProps) {
   const isHq = promoter?.code === HQ_CODE;
-  const id = promoter ? `${promoter.prefix}-${promoter.code}` : '';
+  const device = deviceFromUserAgent(headers().get('user-agent'));
   const lookup = promoter && !isHq && !name ? getReferralProfile(promoter.prefix, promoter.code) : null;
   // HQ can take seconds to answer: the ID and the button are there at once, the name follows.
   // Only these parts are swapped, so a tap on the button at that moment is not lost.
@@ -44,7 +45,7 @@ export default function PromoterStep({ promoter, name, unreadable, serial }: Pro
           <div aria-live="polite">
             {whenAnswered((answer) =>
               promoter && !isHq ? (
-                <PromoterHead promoter={promoter} {...answer} />
+                <PromoterHead promoter={promoter} onPhone={device !== 'other'} {...answer} />
               ) : (
                 <PlainHead isHq={isHq} name={answer.name} unreadable={unreadable} />
               ),
@@ -56,17 +57,9 @@ export default function PromoterStep({ promoter, name, unreadable, serial }: Pro
             </p>
           )}
 
-          <RegisterActions appUrl={appRegisterUrl(promoter)} serial={serial}>
+          <RegisterActions promoter={promoter} requestedBy={device} serial={serial}>
             {whenAnswered((answer) => (promoter && !isHq && answer.name ? 'Confirm and open app' : 'Open tone wow app'))}
           </RegisterActions>
-          <p className={styles.help}>
-            {serial && <>Your SIM serial is copied when you tap.<br /></>}
-            {promoter
-              ? `Next, check the ID is ${id}, tap Verify, then Continue with referral.`
-              : 'Have a promoter ID? Enter it on the next page.'}
-            <br />
-            No app yet? This opens in your browser.
-          </p>
         </div>
       </section>
     </div>
@@ -77,7 +70,7 @@ async function Answered({ lookup, show }: { lookup: Promise<ReferralProfile | nu
   return <>{show({ name: (await lookup)?.fullName })}</>;
 }
 
-function PromoterHead({ promoter, name, checking }: { promoter: Promoter } & Answer) {
+function PromoterHead({ promoter, onPhone, name, checking }: { promoter: Promoter; onPhone: boolean } & Answer) {
   return (
     <div aria-busy={checking || undefined}>
       {name ? (
@@ -90,11 +83,11 @@ function PromoterHead({ promoter, name, checking }: { promoter: Promoter } & Ans
       ) : (
         <span className={styles.unknown} aria-hidden="true"><PersonIcon size={34} /></span>
       )}
-      <h1 className={styles.title}>{name ? 'Confirm promoter?' : checking ? 'Checking promoter…' : 'Check your promoter ID'}</h1>
+      <h1 className={styles.title}>{name ? (onPhone ? 'Confirm promoter?' : 'Your promoter') : checking ? 'Checking promoter…' : 'Check your promoter ID'}</h1>
       <p className={styles.lead}>
         {name || checking
           ? 'Register your SIM under this promoter.'
-          : 'We could not load the name right now. Tap Verify on the next page to see it.'}
+          : `We could not load the name right now.${onPhone ? ' Tap Verify on the next page to see it.' : ''}`}
       </p>
       <PromoterRow id={`${promoter.prefix}-${promoter.code}`} name={name} program={PROGRAM[promoter.prefix]} pending={checking} />
     </div>

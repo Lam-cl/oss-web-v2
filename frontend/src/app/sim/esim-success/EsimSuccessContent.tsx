@@ -5,7 +5,7 @@ import JsBarcode from 'jsbarcode';
 import { QRCodeCanvas } from 'qrcode.react';
 import { copyText, detectDeviceType, type DeviceType } from '@/app/register/appLauncher';
 import { getMatchingAdxPurchase, trackAdxPurchase } from '@/lib/adxPurchaseTracking';
-import { appRegisterUrl, HQ_CODE, parsePromoterId } from '@/lib/appRegisterLink';
+import { APP_STORE_URL, appRegisterUrl, HQ_CODE, parsePromoterId } from '@/lib/appRegisterLink';
 
 type EsimDetails = {
   refNo: string;
@@ -436,7 +436,7 @@ export function EsimSuccessContent({ initialTokenId = '', isAdx = false }: EsimS
   // A real link, because an iPhone opens the app only from a tapped link. No promoter on the order: HQ's.
   const appUrl = appRegisterUrl(promoter?.code?.trim()
     ? parsePromoterId(`${promoter.prefix?.trim()}-${promoter.code.trim()}`)
-    : { prefix: 'TWE', code: HQ_CODE });
+    : { prefix: 'TWE', code: HQ_CODE }, deviceType);
 
   const renderCopyIcon = (active: boolean) => active ? (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3"><path d="M20 6L9 17l-5-5"/></svg>
@@ -507,14 +507,15 @@ export function EsimSuccessContent({ initialTokenId = '', isAdx = false }: EsimS
 
               <img src="/images/tonewow-app.png" alt="tone wow app" className="esim-app-art" />
 
-              <a href={appUrl} onClick={() => { if (serialDigits) void copyText(serialDigits); }} className="esim-register-cta">
+              {appUrl ? <a href={appUrl} onClick={() => { if (serialDigits) void copyText(serialDigits); }} className="esim-register-cta">
                   <img src="/images/tonewow-app.png" alt="tone wow app" className="esim-register-icon" />
                   <div>
                     <strong>Open the tone wow app</strong><br />
                     <span>{serialDigits ? 'Register now. Your SIM serial is copied for you.' : 'Register now'}</span>
                   </div>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M7 17L17 7M17 7H7m10 0v10"/></svg>
-              </a>
+              </a> : <p className="esim-success-sub">On your phone, open the tone wow app and tap Register SIM.</p>}
+              {deviceType === 'ios' && <a href={APP_STORE_URL} style={{ display: 'inline-block', padding: '12px 0', color: '#0057b8', fontSize: 14, fontWeight: 600, textDecoration: 'underline' }}>No app yet? Get it on the App Store first</a>}
             </section>
 
             <section className="esim-details-panel">

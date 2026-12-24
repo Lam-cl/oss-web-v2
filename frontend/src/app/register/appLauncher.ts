@@ -1,10 +1,5 @@
 'use client';
 
-const GOOGLE_PLAY_BASE_URL = 'https://play.google.com/store/apps/details?id=com.mywow2.app';
-const APP_STORE_URL = 'https://apps.apple.com/my/app/tone-wow-2-0/id6751451439';
-const ANDROID_PACKAGE_NAME = 'com.mywow2.app';
-const APP_DEEP_LINK_SCHEME = 'myapp';
-
 export type DeviceType = 'ios' | 'android' | 'other';
 
 export function detectDeviceType(): DeviceType {
@@ -17,16 +12,16 @@ export function detectDeviceType(): DeviceType {
   return 'other';
 }
 
-function copyRegistrationText(clipboardText: string): Promise<void> {
+export function copyText(text: string): Promise<void> {
   const textarea = document.createElement('textarea');
-  textarea.value = clipboardText;
+  textarea.value = text;
   textarea.setAttribute('readonly', '');
   textarea.style.position = 'fixed';
   textarea.style.left = '-9999px';
   textarea.style.opacity = '0';
   document.body.appendChild(textarea);
   textarea.select();
-  textarea.setSelectionRange(0, clipboardText.length);
+  textarea.setSelectionRange(0, text.length);
 
   let copied = false;
   try {
@@ -42,29 +37,8 @@ function copyRegistrationText(clipboardText: string): Promise<void> {
   }
 
   try {
-    return navigator.clipboard.writeText(clipboardText).catch(() => undefined);
+    return navigator.clipboard.writeText(text).catch(() => undefined);
   } catch {
     return Promise.resolve();
   }
-}
-
-export function openToneWowAppWithRegistration(clipboardText: string, deviceType: DeviceType) {
-  const playStoreUrl = `${GOOGLE_PLAY_BASE_URL}&referrer=${encodeURIComponent(clipboardText)}`;
-  const copyPromise = copyRegistrationText(clipboardText);
-
-  if (deviceType === 'ios') {
-    void copyPromise.then(() => window.location.assign(APP_STORE_URL));
-    return;
-  }
-
-  const webLink = new URL(window.location.href);
-  webLink.searchParams.set('openApp', Date.now().toString());
-
-  if (deviceType === 'android') {
-    const fallbackUrl = encodeURIComponent(playStoreUrl);
-    window.location.href = `intent://open#Intent;scheme=${APP_DEEP_LINK_SCHEME};package=${ANDROID_PACKAGE_NAME};S.browser_fallback_url=${fallbackUrl};S.web_link=${encodeURIComponent(webLink.toString())};end`;
-    return;
-  }
-
-  window.location.href = `${APP_DEEP_LINK_SCHEME}://`;
 }

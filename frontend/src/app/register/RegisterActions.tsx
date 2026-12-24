@@ -1,49 +1,26 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { detectDeviceType, openToneWowAppWithRegistration, type DeviceType } from './appLauncher';
+import type { ReactNode } from 'react';
+import { copyText } from './appLauncher';
+import styles from './register.module.css';
 
 type RegisterActionsProps = {
-  clipboardText: string;
+  appUrl: string;
+  serial?: string;
+  children: ReactNode;
 };
 
-const buttonStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  minHeight: 54,
-  borderRadius: 999,
-  color: '#fff',
-  font: 'inherit',
-  fontWeight: 800,
-  cursor: 'pointer',
-  boxShadow: '0 10px 24px rgba(45, 98, 255, 0.24)',
-} as const;
-
-export default function RegisterActions({ clipboardText }: RegisterActionsProps) {
-  const [deviceType, setDeviceType] = useState<DeviceType>('other');
-
-  useEffect(() => {
-    setDeviceType(detectDeviceType());
-  }, []);
-
-  const openAppThenFallback = () => {
-    openToneWowAppWithRegistration(clipboardText, deviceType);
-  };
-
+/** A real link: an iPhone opens the app only from a tapped link, and Chrome on Android may refuse a forward without a tap. */
+export default function RegisterActions({ appUrl, serial, children }: RegisterActionsProps) {
   return (
-    <button
-      type="button"
-      onClick={openAppThenFallback}
-      style={{
-        ...buttonStyle,
-        width: '100%',
-        marginBottom: 24,
-        border: 0,
-        background: 'linear-gradient(135deg, #2d62ff 0%, #1e4fd6 100%)',
+    <a
+      href={appUrl}
+      className={styles.button}
+      onClick={() => {
+        if (serial) void copyText(serial);
       }}
     >
-      Open tone wow 2.0 App
-    </button>
+      {children}
+    </a>
   );
 }

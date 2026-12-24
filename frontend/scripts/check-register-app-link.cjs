@@ -1,0 +1,78 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
+function load(file,resolve=()=>{throw new Error('unexpected import');}){const out=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,mod={exports:{}};new Function('require','module','exports',out)(resolve,mod,mod.exports);return mod.exports;}
+const link=load('src/lib/appRegisterLink.ts');
+const url=(query)=>'https://v3.tonewow.com/dl?link='+encodeURIComponent('myapp://v3/register'+query);
+const token=(payload)=>['e30',Buffer.from(JSON.stringify(payload)).toString('base64url'),'c2ln'].join('.');
+const SERIAL='89600000000000000001';
+
+assert.deepEqual(link.parsePromoterId(' twp-22 '),{prefix:'TWP',code:'22'});
+for(const typed of ['TWE-1000001','TWE-1000001.','TWE-1000001,','TWE-1000001)'])assert.deepEqual(link.parsePromoterId(typed),{prefix:'TWE',code:'1000001'},typed);
+for(const bad of ['','TWE-','TWE-12a','1000001','TWE-1&x=2','XYZ-1',null,undefined])assert.equal(link.parsePromoterId(bad),null,String(bad));
+assert.equal(link.appRegisterUrl({prefix:'TWP',code:'22'}),url('?twp=22'));
+assert.equal(link.appRegisterUrl(null),url(''));
+assert.deepEqual(link.readRegistrationText('tonewow_register_token:'+token({twe:'1000001',serial:SERIAL})),{promoter:{prefix:'TWE',code:'1000001'},serial:SERIAL});
+assert.deepEqual(link.readRegistrationText('tonewow_register:serial='+SERIAL+'&twp=22'),{promoter:{prefix:'TWP',code:'22'},serial:SERIAL});
+assert.equal(link.readRegistrationText('tonewow_register:serial=8960-0000%200000%200000%200001').serial,SERIAL);
+for(const bad of ['','x','tonewow_register_token:a.b.c','tonewow_register_token:'+token({twe:'1 OR 1'}),'tonewow_register_token:'+token(null),null])assert.deepEqual(link.readRegistrationText(bad),{promoter:null,serial:''},String(bad));
+
+(async()=>{
+  // The two pages, with the token store and HQ's name lookup replaced. A page never forwards by itself: importing next/navigation fails here.
+  const store={'register:abcdefghijk':{clipboardText:'tonewow_register_token:'+token({twe:'1000001',serial:SERIAL}),referralId:'TWE-1000001'},
+    'register:hqhqhqhqhqh':{clipboardText:'tonewow_register_token:'+token({twe:'8937777'}),referralId:''},
+    'esim-success:esimesimesi':{registration:{clipboardText:'tonewow_register:twp=22&serial='+SERIAL,referralId:'TWP-22',referralName:'Fixture Name'}}};
+  const read=[],asked=[],copied=[],links=[],jsx=(type,props)=>({type,props});
+  const css={__esModule:true,default:new Proxy({},{get:(_,name)=>String(name)})};
+  const modules={react:{Suspense:'suspense'},'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'f'},'./register.module.css':css,'../register.module.css':css,'./appLauncher':{copyText:async(text)=>{copied.push(text);}},'@/lib/appRegisterLink':link,
+    '@/lib/tokenStore':{readTokenRecord:async(type,id)=>{read.push(type+':'+id);return store[type+':'+id]||null;}},
+    '@/lib/referralProfile':{getReferralProfile:async(prefix,code)=>{asked.push(prefix+'-'+code);return code==='404'?null:{fullName:'Looked Up',memberID:prefix+'-'+code};}}};
+  const need=(name)=>{if(!(name in modules))throw new Error('unexpected import '+name);return modules[name];};
+  modules['./RegisterActions']=load('src/app/register/RegisterActions.tsx',need);
+  modules['./PromoterStep']=modules['../PromoterStep']=load('src/app/register/PromoterStep.tsx',need);
+  const tokenPage=load('src/app/register/[token]/page.tsx',need).default,plainPage=load('src/app/register/page.tsx',need).default;
+  // The words and links of a page: what it shows at once, and what it shows when HQ has answered.
+  const render=async(node,first,swapped=false)=>{
+    if(node==null||typeof node==='boolean')return '';
+    if(Array.isArray(node))return (await Promise.all(node.map((child)=>render(child,first,swapped)))).join('');
+    if(typeof node!=='object')return String(node);
+    if(typeof node.type==='function')return render(await node.type(node.props),first,swapped);
+    if(node.type==='suspense')return render(first?node.props.fallback:node.props.children,first,true);
+    if(node.props.href){assert.equal(node.type,'a','the button is a real link');assert.ok(!swapped,'the button stays in place while the name arrives');links.push(node.props);}
+    return (node.props.href?'['+node.props.href+'] ':'')+await render(node.props.children,first,swapped)+' ';
+  };
+  const once=async(node,first)=>{const before=asked.length,text=await render(node,first);assert.ok(asked.length-before<=1,'one lookup for a page');return text;};
+  const open=async(page,props)=>{const node=await page(props);return {first:await once(node,true),final:await once(node,false)};};
+  const byToken=(value)=>open(tokenPage,{params:{token:value}}),byQuery=(searchParams)=>open(plainPage,{searchParams});
+  const tap=()=>{copied.length=0;links.at(-1).onClick();return copied;};
+  const has=(text,parts,label)=>{for(const part of parts)assert.ok(text.includes(part),label+' should show '+part+', got: '+text);};
+
+  for(const [ask,id,query] of [[()=>byToken('TWE-1000001'),'TWE-1000001','?twe=1000001'],[()=>byToken('TWE-1000001.'),'TWE-1000001','?twe=1000001'],[()=>byToken('twp-22'),'TWP-22','?twp=22'],[()=>byToken('abcdefghijk'),'TWE-1000001','?twe=1000001'],
+    [()=>byToken(token({twe:'1000001',serial:SERIAL})),'TWE-1000001','?twe=1000001'],[()=>byToken(token({twe:'1000001'})+').'),'TWE-1000001','?twe=1000001'],[()=>byQuery({twe:'1000001'}),'TWE-1000001','?twe=1000001'],[()=>byQuery({twp:'22'}),'TWP-22','?twp=22'],[()=>byQuery({twe:'TWE-1000001'}),'TWE-1000001','?twe=1000001'],[()=>byQuery({twe:'twp-22'}),'TWP-22','?twp=22'],[()=>byQuery({twe:'TWE1000001'}),'TWE-1000001','?twe=1000001']]){
+    asked.length=0;const {first,final}=await ask();assert.deepEqual([...new Set(asked)],[id],'only this promoter is looked up');
+    has(first,['Checking promoter…',id,'['+url(query)+']','Open tone wow app','check the ID is '+id],'at once');
+    has(final,['Confirm promoter?','Looked Up',id,'['+url(query)+']','Confirm and open app'],'with the name');
+  }
+  read.length=0;await byToken('TWE-1000001');assert.deepEqual(read,[],'a promoter link needs no store');
+
+  const unknown=(await byToken('TWE-404')).final;has(unknown,['Check your promoter ID','TWE-404','['+url('?twe=404')+']','Open tone wow app'],'without a name');assert.ok(!unknown.includes('Confirm'),'nothing is confirmed without a name');
+
+  // An ID the app would misread (its field keeps only the digits) is shown and never sent; HQ is not named.
+  Object.assign(store,{'register:oddoddoddod':{clipboardText:'tonewow_register:serial='+SERIAL,referralId:'TWE-123-1',referralName:'Fixture Name'},'register:nameonlyxxx':{clipboardText:'tonewow_register:serial='+SERIAL,referralName:'Fixture Name'}});
+  for(const [result,parts] of [[byQuery({twe:'123-1'}),['TWE-123-1']],[byToken('TWE-123-1'),['TWE-123-1']],[byToken('oddoddoddod'),['TWE-123-1','Fixture Name']],[byToken('nameonlyxxx'),['Fixture Name']]]){
+    const {final}=await result;has(final,['Check your promoter ID','cannot take a promoter ID from this link',...parts,'['+url('')+']','Open tone wow app'],'an ID the app cannot take');assert.ok(!/HQ|Confirm/.test(final),final);
+  }
+
+  asked.length=0;
+  has((await byToken('hqhqhqhqhqh')).final,['Register tone wow','tone wow HQ','['+url('?twe=8937777')+']'],'HQ');
+  for(const params of [{},{twe:'x'},undefined])has((await byQuery(params)).final,['Register tone wow','['+url('')+']','Have a promoter ID?'],'without a readable ID');
+  const esim=await byToken('esimesimesi');assert.equal(esim.first,esim.final);has(esim.final,['Confirm promoter?','Fixture Name','TWP-22',SERIAL,'['+url('?twp=22')+']','copied when you tap'],'eSIM');assert.deepEqual(tap(),[SERIAL],'the tap copies the serial');
+  assert.deepEqual(asked,[],'HQ, no ID and a name in the record need no lookup');
+  await byQuery({twe:'1000001'});assert.deepEqual(tap(),[],'no serial, nothing copied');
+  has((await byQuery({twe:'1000001',serial:SERIAL})).final,['Confirm promoter?',SERIAL,'copied when you tap'],'a serial in the link');
+  for(const serial of ['Call 0123 now',['a','b'],'1'.repeat(23)])assert.ok(!/SIM serial/.test((await byQuery({twe:'1000001',serial})).final),'only a real serial is shown');
+  for(const missing of ['zzzzzzzzzzz','TWE-abc','a.b.c'])assert.match((await byToken(missing)).final,/token is missing/,missing);
+
+  // The eSIM page: a real link too, never opened by script.
+  const success=fs.readFileSync('src/app/sim/esim-success/EsimSuccessContent.tsx','utf8');
+  assert.match(success,/<a href=\{appUrl\}[^\n]*className="esim-register-cta">/);assert.ok(!/location\.(assign|href)[^\n]*(appUrl|appRegisterUrl)/.test(success));
+  console.log('PASS register links confirm the promoter and open the app');
+})().catch((error)=>{console.error(error);process.exitCode=1;});

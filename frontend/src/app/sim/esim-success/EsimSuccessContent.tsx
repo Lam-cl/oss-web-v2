@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef } from 'react';
 import JsBarcode from 'jsbarcode';
 import { QRCodeCanvas } from 'qrcode.react';
-import { detectDeviceType, openToneWowAppWithRegistration, type DeviceType } from '@/app/register/appLauncher';
+import { copyText, detectDeviceType, type DeviceType } from '@/app/register/appLauncher';
 import { getMatchingAdxPurchase, trackAdxPurchase } from '@/lib/adxPurchaseTracking';
+import { appRegisterUrl, HQ_CODE, parsePromoterId } from '@/lib/appRegisterLink';
 
 type EsimDetails = {
   refNo: string;
@@ -93,32 +94,6 @@ function selectResolvedPromoter(
   return resolution.promoter;
 }
 
-async function prepareRegistrationPayload(details: EsimDetails, promoter: EsimPromoterSession | null) {
-  const prefix = promoter?.prefix?.trim().toLowerCase() || '';
-  const code = promoter?.code?.trim() || '';
-  const body: { serial?: string; twe?: string; twp?: string; referralName?: string; createShortUrl: boolean } = {
-    createShortUrl: false,
-  };
-
-  if (details.simSerial) body.serial = details.simSerial;
-  if (promoter?.name) body.referralName = promoter.name;
-  if (prefix === 'twp' && code) body.twp = code;
-  else if (prefix === 'twe' && code) body.twe = code;
-  else body.twe = '8937777';
-
-  const res = await fetch('/register-token/create', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok || !data?.clipboardText) {
-    throw new Error(data?.error || 'Unable to prepare registration token. Please try again.');
-  }
-
-  return data.clipboardText as string;
-}
-
 export function EsimSuccessContent({ initialTokenId = '', isAdx = false }: EsimSuccessPageProps) {
   const barcodeRef = useRef<SVGSVGElement | null>(null);
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -130,10 +105,7 @@ export function EsimSuccessContent({ initialTokenId = '', isAdx = false }: EsimS
   const [installChecking, setInstallChecking] = useState(false);
   const [installMessage, setInstallMessage] = useState('');
   const [showInstallGuide, setShowInstallGuide] = useState(false);
-  const [registerLoading, setRegisterLoading] = useState(false);
-  const [registerMessage, setRegisterMessage] = useState('');
   const [successTokenId, setSuccessTokenId] = useState('');
-  const [registrationClipboardText, setRegistrationClipboardText] = useState('');
   const [deviceType, setDeviceType] = useState<DeviceType>('other');
   const [promoter, setPromoter] = useState<EsimPromoterSession | null>(null);
   const [referralStatus, setReferralStatus] = useState<ReferralLoadStatus>('checking');
@@ -220,11 +192,8 @@ export function EsimSuccessContent({ initialTokenId = '', isAdx = false }: EsimS
             return;
           }
           const resolvedPromoter = selectResolvedPromoter(resolution, tokenPromoter || storedPromoter);
-          const preparedRegistration = await prepareRegistrationPayload(tokenDetails, resolvedPromoter)
-            .catch(() => data.registration?.clipboardText || '');
           setDetails(tokenDetails);
           setPromoter(resolvedPromoter);
-          setRegistrationClipboardText(preparedRegistration);
           try {
             sessionStorage.setItem('tw_esim_details', JSON.stringify(data.details));
           } catch { /* ignore */ }
@@ -259,9 +228,7 @@ export function EsimSuccessContent({ initialTokenId = '', isAdx = false }: EsimS
         return;
       }
       const resolvedPromoter = selectResolvedPromoter(resolution, storedPromoter);
-      const preparedRegistration = await prepareRegistrationPayload(nextDetails, resolvedPromoter).catch(() => '');
       setPromoter(resolvedPromoter);
-      setRegistrationClipboardText(preparedRegistration);
       setReferralStatus('ready');
 
       if (hasUrlDetails) {
@@ -423,7 +390,7 @@ export function EsimSuccessContent({ initialTokenId = '', isAdx = false }: EsimS
         throw new Error(data?.message || 'Unable to verify registration right now. Please try again.');
       }
       if (!data?.registered) {
-        setInstallMessage(data?.message || 'Your SIM is not registered yet. Please complete registration in the tone wow 2.0 app first, then come back to install your eSIM.');
+        setInstallMessage(data?.message || 'Your SIM is not registered yet. Please complete registration in the tone wow app first, then come back to install your eSIM.');
         return false;
       }
 
@@ -466,26 +433,10 @@ export function EsimSuccessContent({ initialTokenId = '', isAdx = false }: EsimS
   const groupedSerial = serialDigits ? serialDigits.replace(/(.{4})/g, '$1 ').trim() : 'SIM serial not available';
   const isDetailsPending = !simSerial && !esimQR;
 
-  const openRegisterToken = () => {
-    setRegisterMessage('');
-
-    if (registrationClipboardText) {
-      openToneWowAppWithRegistration(registrationClipboardText, deviceType);
-      return;
-    }
-
-    setRegisterLoading(true);
-    void prepareRegistrationPayload(details, promoter)
-      .then((clipboardText) => {
-        setRegistrationClipboardText(clipboardText);
-        setRegisterLoading(false);
-        setRegisterMessage('Registration is ready. Tap the button again to open the app.');
-      })
-      .catch((err: any) => {
-        setRegisterMessage(err?.message || 'Unable to prepare registration token. Please try again.');
-        setRegisterLoading(false);
-      });
-  };
+  // A real link, because an iPhone opens the app only from a tapped link. No promoter on the order: HQ's.
+  const appUrl = appRegisterUrl(promoter?.code?.trim()
+    ? parsePromoterId(`${promoter.prefix?.trim()}-${promoter.code.trim()}`)
+    : { prefix: 'TWE', code: HQ_CODE });
 
   const renderCopyIcon = (active: boolean) => active ? (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="3"><path d="M20 6L9 17l-5-5"/></svg>
@@ -551,20 +502,19 @@ export function EsimSuccessContent({ initialTokenId = '', isAdx = false }: EsimS
             <section className="esim-activate-panel">
               <div>
                 <h2 className="esim-success-title">Activate your line</h2>
-                <p className="esim-success-sub">Download the tone wow 2.0 app to register your eSIM.</p>
+                <p className="esim-success-sub">Register your eSIM in the tone wow app.</p>
               </div>
 
-              <img src="/images/tonewow-app.png" alt="tone wow 2.0 app" className="esim-app-art" />
+              <img src="/images/tonewow-app.png" alt="tone wow app" className="esim-app-art" />
 
-              <button type="button" onClick={openRegisterToken} disabled={registerLoading} className="esim-register-cta">
+              <a href={appUrl} onClick={() => { if (serialDigits) void copyText(serialDigits); }} className="esim-register-cta">
                   <img src="/images/tonewow-app.png" alt="tone wow app" className="esim-register-icon" />
                   <div>
-                    <strong>{registerLoading ? 'Preparing secure registration...' : 'Get the tone wow 2.0 App'}</strong><br />
-                    <span>Download & Register Now</span>
+                    <strong>Open the tone wow app</strong><br />
+                    <span>{serialDigits ? 'Register now. Your SIM serial is copied for you.' : 'Register now'}</span>
                   </div>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M7 17L17 7M17 7H7m10 0v10"/></svg>
-              </button>
-              {registerMessage && <p style={{ margin: '10px 0 0', color: '#b91c1c', fontSize: 13 }}>{registerMessage}</p>}
+              </a>
             </section>
 
             <section className="esim-details-panel">
@@ -654,11 +604,11 @@ export function EsimSuccessContent({ initialTokenId = '', isAdx = false }: EsimS
                 <div className="esim-qr-expand-card is-open">
                   <div className="esim-qr-static-header">
                     <strong>eSIM QR Code</strong>
-                    <small>Use this after successful registration in the tone wow 2.0 app.</small>
+                    <small>Use this after successful registration in the tone wow app.</small>
                   </div>
                     <div className="esim-qr-expand-body">
                       <QRCodeCanvas ref={qrCanvasRef} value={esimQR} size={168} level="H" includeMargin />
-                      <p>After successful registration in the tone wow 2.0 app, scan this QR code to install your eSIM.</p>
+                      <p>After successful registration in the tone wow app, scan this QR code to install your eSIM.</p>
                       <button type="button" className="esim-download-link" onClick={downloadQrCode}>
                         Download QR Code
                       </button>

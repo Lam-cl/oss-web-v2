@@ -1,0 +1,222 @@
+/* The look of the promoter dialog in app 2.0: green frame and check, promoter row, one button. */
+.page {
+  min-height: calc(100vh - 120px);
+  padding: 40px 16px 72px;
+  background: #f5f7fa;
+}
+
+.card {
+  max-width: 384px;
+  margin: 0 auto;
+  padding: 3px;
+  border-radius: 24px;
+  background: #e7e9ee;
+  box-shadow: 0 10px 30px rgba(18, 38, 63, 0.1);
+}
+
+.card:has(.check) {
+  background: linear-gradient(135deg, #66bb6a, #4ade80);
+  box-shadow: 0 10px 30px rgba(24, 160, 96, 0.2);
+}
+
+.inner {
+  padding: 28px 20px 24px;
+  border-radius: 21px;
+  background: #fff;
+  text-align: center;
+}
+
+.check,
+.spinner,
+.unknown,
+.appIcon {
+  box-sizing: border-box;
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 16px;
+}
+
+.check {
+  animation: appear 220ms ease-out both;
+}
+
+.check circle {
+  fill: #18c673;
+}
+
+.check path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 46;
+  animation: draw 240ms 80ms ease-out both;
+}
+
+.spinner {
+  border: 5px solid #e7e9ee;
+  border-top-color: #0091f0;
+  border-radius: 50%;
+  animation: turn 900ms linear infinite;
+}
+
+.unknown {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e5f3fe;
+  color: #006ddb;
+}
+
+.appIcon {
+  border-radius: 18px;
+  object-fit: cover;
+}
+
+.title {
+  margin: 0;
+  color: #12131a;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.lead {
+  max-width: 290px;
+  margin: 8px auto 20px;
+  color: #59606a;
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.promoter {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #0091f0;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.person {
+  display: grid;
+  flex: 0 0 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #e7e9ee;
+  border-radius: 8px;
+  color: #12131a;
+}
+
+.details {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  color: #12131a;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.namePending {
+  width: 70%;
+  height: 14px;
+  margin: 3px 0;
+  border-radius: 7px;
+  background: #e7e9ee;
+}
+
+.id {
+  color: #006ddb;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.program {
+  color: #59606a;
+  font-size: 12px;
+}
+
+.serial {
+  margin: 12px 0 0;
+  color: #59606a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.serial strong {
+  color: #12131a;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin-top: 20px;
+  border-radius: 999px;
+  background: #006ddb;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 150ms ease-out;
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.button:focus-visible {
+  outline: 3px solid #006ddb;
+  outline-offset: 2px;
+}
+
+.help {
+  margin: 14px 0 0;
+  color: #59606a;
+  font-size: 13px;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+.missing {
+  margin: 20px 0 0;
+  padding: 16px;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: scale(0.95); }
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: 46; }
+}
+
+@keyframes turn {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check,
+  .check path { animation: none; }
+  .spinner { animation-duration: 3s; }
+  .button { transition: none; }
+}

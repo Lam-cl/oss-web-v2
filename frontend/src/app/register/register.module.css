@@ -174,14 +174,14 @@
   transition: transform 150ms ease-out;
 }
 
-.first {
+.button + .button {
+  margin-top: 10px;
+}
+
+.quiet {
   border: 1.5px solid #006ddb;
   background: #fff;
   color: #006ddb;
-}
-
-.first + .button {
-  margin-top: 10px;
 }
 
 .button:active {

@@ -1,4 +1,5 @@
-// App 3.0 opens only links of its own site: https://v3.tonewow.com/dl?link=myapp://v3/<page>.
+// What app 3.0 opens: myapp://v3/<page>, or on Android the same inside a link of its own site.
+const APP_PAGE = 'myapp://v3/register';
 const APP_LINK = 'v3.tonewow.com/dl';
 const ANDROID_PACKAGE = 'com.mywow2.app';
 export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
@@ -69,18 +70,18 @@ export function deviceFromUserAgent(userAgent?: string | null): DeviceType {
 }
 
 /**
- * Opens app 3.0 on SIM registration with the promoter's ID filled in, not the registration page of the website.
+ * Opens app 3.0 on SIM registration with the promoter's ID filled in, never the registration page of the website.
  * Android without the app (or with one too old for the link) goes to Google Play; `url` there makes the store's button
  * "Continue" after the install, which opens the app with the same link, so the promoter is not lost.
- * An iPhone does not tell whether the app is there, so its pages show the App Store before this link.
+ * iPhone gets the app's own address: a link of the app's site would open that site when the app is missing.
  * A computer has no app: no link.
  */
 export function appRegisterUrl(promoter: Promoter | null, device: DeviceType) {
-  const query = promoter ? `?${promoter.prefix.toLowerCase()}=${promoter.code}` : '';
-  const link = `${APP_LINK}?link=${encodeURIComponent(`myapp://v3/register${query}`)}`;
+  const page = promoter ? `${APP_PAGE}?${promoter.prefix.toLowerCase()}=${promoter.code}` : APP_PAGE;
   if (device === 'android') {
+    const link = `${APP_LINK}?link=${encodeURIComponent(page)}`;
     const store = `${PLAY_STORE_URL}&url=${encodeURIComponent(`https://${link}`)}`;
     return `intent://${link}#Intent;scheme=https;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(store)};end`;
   }
-  return device === 'ios' ? `https://${link}` : undefined;
+  return device === 'ios' ? page : undefined;
 }

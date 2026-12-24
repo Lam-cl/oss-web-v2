@@ -1,15 +1,28 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
 function load(file,resolve=()=>{throw new Error('unexpected import');}){const out=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,mod={exports:{}};new Function('require','module','exports',out)(resolve,mod,mod.exports);return mod.exports;}
 const link=load('src/lib/appRegisterLink.ts');
-const url=(query)=>'https://v3.tonewow.com/dl?link='+encodeURIComponent('myapp://v3/register'+query);
+// What the button must open. Android: the app itself, else Google Play, which carries the same link past the install. iPhone: a link of the app's own site, after the App Store.
+const PLAY='https://play.google.com/store/apps/details?id=com.mywow2.app',STORE='https://apps.apple.com/my/app/tone-wow/id6751451439';
+const inApp=(query)=>'v3.tonewow.com/dl?link='+encodeURIComponent('myapp://v3/register'+query);
+const url=(query)=>'intent://'+inApp(query)+'#Intent;scheme=https;package=com.mywow2.app;S.browser_fallback_url='+encodeURIComponent(PLAY+'&url='+encodeURIComponent('https://'+inApp(query)))+';end';
+const UA={android:'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36',ios:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1',other:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15'};
 const token=(payload)=>['e30',Buffer.from(JSON.stringify(payload)).toString('base64url'),'c2ln'].join('.');
 const SERIAL='89600000000000000001';
 
 assert.deepEqual(link.parsePromoterId(' twp-22 '),{prefix:'TWP',code:'22'});
 for(const typed of ['TWE-1000001','TWE-1000001.','TWE-1000001,','TWE-1000001)'])assert.deepEqual(link.parsePromoterId(typed),{prefix:'TWE',code:'1000001'},typed);
 for(const bad of ['','TWE-','TWE-12a','1000001','TWE-1&x=2','XYZ-1',null,undefined])assert.equal(link.parsePromoterId(bad),null,String(bad));
-assert.equal(link.appRegisterUrl({prefix:'TWP',code:'22'}),url('?twp=22'));
-assert.equal(link.appRegisterUrl(null),url(''));
+assert.equal(link.appRegisterUrl({prefix:'TWP',code:'22'},'android'),url('?twp=22'));
+assert.equal(link.appRegisterUrl(null,'android'),url(''));
+assert.equal(link.appRegisterUrl({prefix:'TWP',code:'22'},'ios'),'https://'+inApp('?twp=22'));
+assert.equal(link.appRegisterUrl({prefix:'TWP',code:'22'},'other'),undefined,'a computer has no app');
+for(const [device,agent] of Object.entries(UA))assert.equal(link.deviceFromUserAgent(agent),device);
+for(const none of ['',null,undefined,'WhatsApp/2.23.20.0'])assert.equal(link.deviceFromUserAgent(none),'other');
+// An iPad and a phone in "desktop site" mode call themselves a computer: found out in the browser.
+const {detectDeviceType}=load('src/app/register/appLauncher.ts',(name)=>{assert.equal(name,'@/lib/appRegisterLink');return link;});
+for(const [device,userAgent,platform,maxTouchPoints] of [['ios',UA.ios,'iPhone',5],['android',UA.android,'Linux armv81',5],['ios',UA.other,'MacIntel',5],['other',UA.other,'MacIntel',0],['android','Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0 Safari/537.36','Linux armv81',5],['other','Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0','Linux x86_64',0],['other','Mozilla/5.0 (Windows NT 10.0; Win64; x64)','Win32',10]]){
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent,platform,maxTouchPoints}});assert.equal(detectDeviceType(),device,platform+' '+maxTouchPoints);
+}
 assert.deepEqual(link.readRegistrationText('tonewow_register_token:'+token({twe:'1000001',serial:SERIAL})),{promoter:{prefix:'TWE',code:'1000001'},serial:SERIAL});
 assert.deepEqual(link.readRegistrationText('tonewow_register:serial='+SERIAL+'&twp=22'),{promoter:{prefix:'TWP',code:'22'},serial:SERIAL});
 assert.equal(link.readRegistrationText('tonewow_register:serial=8960-0000%200000%200000%200001').serial,SERIAL);
@@ -21,8 +34,9 @@ for(const bad of ['','x','tonewow_register_token:a.b.c','tonewow_register_token:
     'register:hqhqhqhqhqh':{clipboardText:'tonewow_register_token:'+token({twe:'8937777'}),referralId:''},
     'esim-success:esimesimesi':{registration:{clipboardText:'tonewow_register:twp=22&serial='+SERIAL,referralId:'TWP-22',referralName:'Fixture Name'}}};
   const read=[],asked=[],copied=[],links=[],jsx=(type,props)=>({type,props});
+  let agent=UA.android,browser='other',state=null,effects=[];
   const css={__esModule:true,default:new Proxy({},{get:(_,name)=>String(name)})};
-  const modules={react:{Suspense:'suspense'},'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'f'},'./register.module.css':css,'../register.module.css':css,'./appLauncher':{copyText:async(text)=>{copied.push(text);}},'@/lib/appRegisterLink':link,
+  const modules={react:{Suspense:'suspense',useState:(value)=>[state??value,(next)=>{state=next;}],useEffect:(run)=>{effects.push(run);}},'next/headers':{headers:()=>({get:(name)=>name==='user-agent'?agent:null})},'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'f'},'./register.module.css':css,'../register.module.css':css,'./appLauncher':{copyText:async(text)=>{copied.push(text);},detectDeviceType:()=>browser},'@/lib/appRegisterLink':link,
     '@/lib/tokenStore':{readTokenRecord:async(type,id)=>{read.push(type+':'+id);return store[type+':'+id]||null;}},
     '@/lib/referralProfile':{getReferralProfile:async(prefix,code)=>{asked.push(prefix+'-'+code);return code==='404'?null:{fullName:'Looked Up',memberID:prefix+'-'+code};}}};
   const need=(name)=>{if(!(name in modules))throw new Error('unexpected import '+name);return modules[name];};
@@ -34,9 +48,13 @@ for(const bad of ['','x','tonewow_register_token:a.b.c','tonewow_register_token:
     if(node==null||typeof node==='boolean')return '';
     if(Array.isArray(node))return (await Promise.all(node.map((child)=>render(child,first,swapped)))).join('');
     if(typeof node!=='object')return String(node);
-    if(typeof node.type==='function')return render(await node.type(node.props),first,swapped);
+    if(typeof node.type==='function'){
+      state=null;effects=[];let shown=node.type(node.props);
+      if(!first&&effects.length){effects.forEach((run)=>run());shown=node.type(node.props);}
+      return render(await shown,first,swapped);
+    }
     if(node.type==='suspense')return render(first?node.props.fallback:node.props.children,first,true);
-    if(node.props.href){assert.equal(node.type,'a','the button is a real link');assert.ok(!swapped,'the button stays in place while the name arrives');links.push(node.props);}
+    if(node.props.href){assert.equal(node.type,'a','the button is a real link');assert.ok(!swapped,'the button stays in place while the name arrives');if(node.props.onClick)links.push(node.props);}
     return (node.props.href?'['+node.props.href+'] ':'')+await render(node.props.children,first,swapped)+' ';
   };
   const once=async(node,first)=>{const before=asked.length,text=await render(node,first);assert.ok(asked.length-before<=1,'one lookup for a page');return text;};
@@ -71,8 +89,19 @@ for(const bad of ['','x','tonewow_register_token:a.b.c','tonewow_register_token:
   for(const serial of ['Call 0123 now',['a','b'],'1'.repeat(23)])assert.ok(!/SIM serial/.test((await byQuery({twe:'1000001',serial})).final),'only a real serial is shown');
   for(const missing of ['zzzzzzzzzzz','TWE-abc','a.b.c'])assert.match((await byToken(missing)).final,/token is missing/,missing);
 
+  // No way to the website: on Android every link is the app (else Google Play), an iPhone also gets the App Store, a computer gets no app link at all.
+  for(const ask of [()=>byToken('TWE-1000001'),()=>byToken('TWE-404'),()=>byToken('hqhqhqhqhqh'),()=>byQuery({}),()=>byQuery({twe:'123-1'}),()=>byToken('esimesimesi')]){
+    agent=UA.android;const android=(await ask()).final;assert.ok(!/\[https:/.test(android),android);has(android,['[intent://v3.tonewow.com/dl?','No app yet? Google Play opens.'],'Android');
+    agent=UA.ios;const ios=(await ask()).final;assert.match(ios,/\[https:\/\/apps\.apple\.com\/my\/app\/tone-wow\/id6751451439\] 1\. Get the app +\[https:\/\/v3\.tonewow\.com\/dl\?[^\]]*\] 2\. /,ios);
+    for(const computer of [UA.other,null]){agent=computer;const {first,final}=await ask();for(const text of [first,final]){assert.ok(!/v3\.tonewow|intent:|Confirm|Open tone wow app|next page/.test(text),text);has(text,['Open this link on your phone','['+PLAY+'] Google Play','['+STORE+'] App Store'],'a computer');}}
+    // An iPad and a phone in "desktop site" mode get their button as soon as the browser says what it is.
+    browser='ios';has((await ask()).final,['1. Get the app','[https://v3.tonewow.com/dl?'],'an iPad');browser='android';has((await ask()).final,['[intent://v3.tonewow.com/dl?'],'desktop site');browser='other';
+  }
+  agent=UA.ios;await byToken('esimesimesi');assert.deepEqual(tap(),[SERIAL],'the tap copies the serial on an iPhone too');agent=UA.android;
+
   // The eSIM page: a real link too, never opened by script.
   const success=fs.readFileSync('src/app/sim/esim-success/EsimSuccessContent.tsx','utf8');
-  assert.match(success,/<a href=\{appUrl\}[^\n]*className="esim-register-cta">/);assert.ok(!/location\.(assign|href)[^\n]*(appUrl|appRegisterUrl)/.test(success));
-  console.log('PASS register links confirm the promoter and open the app');
+  assert.match(success,/\{appUrl \? <a href=\{appUrl\}[^\n]*className="esim-register-cta">/);assert.match(success,/deviceType === 'ios' && <a href=\{APP_STORE_URL\}/);assert.match(success,/HQ_CODE \}, deviceType\)/);
+  assert.match(success,/setDeviceType\(detectDeviceType\(\)\)/);assert.match(success,/<a href=\{appUrl\} onClick=\{\(\) => \{ if \(serialDigits\) void copyText\(serialDigits\); \}\}/);assert.ok(!/v3\.tonewow/.test(success));assert.ok(!/location\.(assign|href)[^\n]*(appUrl|appRegisterUrl)/.test(success));
+  console.log('PASS register links confirm the promoter and open the app or its store');
 })().catch((error)=>{console.error(error);process.exitCode=1;});

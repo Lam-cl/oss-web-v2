@@ -1,12 +1,15 @@
 // App 3.0 opens only links of its own site: https://v3.tonewow.com/dl?link=myapp://v3/<page>.
-// On a phone without the app the same address shows that page in the browser, so one link serves everyone.
-const APP_LINK = 'https://v3.tonewow.com/dl';
+const APP_LINK = 'v3.tonewow.com/dl';
+const ANDROID_PACKAGE = 'com.mywow2.app';
+export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
+export const APP_STORE_URL = 'https://apps.apple.com/my/app/tone-wow/id6751451439';
 const TOKEN_TEXT = 'tonewow_register_token:';
 const QUERY_TEXT = 'tonewow_register:';
 
 export const HQ_CODE = '8937777';
 
 export type Promoter = { prefix: 'TWE' | 'TWP'; code: string };
+export type DeviceType = 'ios' | 'android' | 'other';
 
 /** `TWE-<digits>`; punctuation a chat app left behind the link is ignored. */
 export function parsePromoterId(value?: string | null): Promoter | null {
@@ -59,7 +62,25 @@ export function readRegistrationText(text?: string | null): { promoter: Promoter
   };
 }
 
-export function appRegisterUrl(promoter: Promoter | null) {
+/** What the user agent says. An iPad and a phone showing the "desktop site" say "computer": detectDeviceType finds those. */
+export function deviceFromUserAgent(userAgent?: string | null): DeviceType {
+  if (/iPhone|iPad|iPod/i.test(userAgent || '')) return 'ios';
+  return /Android/i.test(userAgent || '') ? 'android' : 'other';
+}
+
+/**
+ * Opens app 3.0 on SIM registration with the promoter's ID filled in, not the registration page of the website.
+ * Android without the app (or with one too old for the link) goes to Google Play; `url` there makes the store's button
+ * "Continue" after the install, which opens the app with the same link, so the promoter is not lost.
+ * An iPhone does not tell whether the app is there, so its pages show the App Store before this link.
+ * A computer has no app: no link.
+ */
+export function appRegisterUrl(promoter: Promoter | null, device: DeviceType) {
   const query = promoter ? `?${promoter.prefix.toLowerCase()}=${promoter.code}` : '';
-  return `${APP_LINK}?link=${encodeURIComponent(`myapp://v3/register${query}`)}`;
+  const link = `${APP_LINK}?link=${encodeURIComponent(`myapp://v3/register${query}`)}`;
+  if (device === 'android') {
+    const store = `${PLAY_STORE_URL}&url=${encodeURIComponent(`https://${link}`)}`;
+    return `intent://${link}#Intent;scheme=https;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(store)};end`;
+  }
+  return device === 'ios' ? `https://${link}` : undefined;
 }

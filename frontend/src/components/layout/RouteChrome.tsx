@@ -12,7 +12,7 @@ import PageTransition from './PageTransition';
 // after hydration, so rendering it only on the client does not change layout.
 const FloatingReferralQR = dynamic(() => import('@/components/referral/FloatingReferralQR'), { ssr: false });
 
-const GTM_ID='GTM-KKWBVFJS';
+const GTM_ID='GTM-W5M8KZC2';
 
 export default function RouteChrome({children}:{children:React.ReactNode}){
   const pathname=usePathname()||'/';
@@ -22,8 +22,8 @@ export default function RouteChrome({children}:{children:React.ReactNode}){
     <Script id="google-tag-manager" strategy="afterInteractive" dangerouslySetInnerHTML={{__html:`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`}}/>
     {/* NOTE: direct gtag G-5XC8PGE7CD may duplicate a GA4 tag inside GTM-KKWBVFJS (double-counted page views).
         Kept until marketing confirms; remove both gtag scripts below if GTM already fires it. */}
-    <Script async src="https://www.googletagmanager.com/gtag/js?id=G-5XC8PGE7CD" strategy="afterInteractive"/>
-    <Script id="google-analytics" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-5XC8PGE7CD');`}</Script>
+    {/* <Script async src="https://www.googletagmanager.com/gtag/js?id=G-5XC8PGE7CD" strategy="afterInteractive"/>
+    <Script id="google-analytics" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-5XC8PGE7CD');`}</Script> */}
     <noscript><iframe title="Google Tag Manager" src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`} height="0" width="0" style={{display:'none',visibility:'hidden'}}/></noscript>
     <Header/><main><PageTransition>{children}</PageTransition></main><Footer/><FloatingReferralQR/>
 

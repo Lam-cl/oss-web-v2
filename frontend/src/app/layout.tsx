@@ -6,6 +6,7 @@ import './merchandise-parity.css';
 import RouteChrome from '@/components/layout/RouteChrome';
 import SmartechInit from '@/components/smartech/smartech';
 
+
 // Self-hosted Montserrat (replaces the render-blocking Google Fonts @import).
 // Only weights referenced in CSS/TSX are loaded; 650/750/850/950 snap to the
 // nearest static face (700/800/900/900) exactly as they did with the old import.
@@ -37,6 +38,7 @@ export default function RootLayout({
       </head>
       <body><RouteChrome>{children}</RouteChrome>
       <SmartechInit />
+      <Script src="/js/cekat.js" strategy="afterInteractive" />
       </body>
     </html>
   );

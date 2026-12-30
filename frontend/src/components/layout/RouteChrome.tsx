@@ -26,8 +26,6 @@ export default function RouteChrome({children}:{children:React.ReactNode}){
     <Script id="google-analytics" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-5XC8PGE7CD');`}</Script>
     <noscript><iframe title="Google Tag Manager" src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`} height="0" width="0" style={{display:'none',visibility:'hidden'}}/></noscript>
     <Header/><main><PageTransition>{children}</PageTransition></main><Footer/><FloatingReferralQR/>
-    <Script id="freshdesk-settings" strategy="afterInteractive" dangerouslySetInnerHTML={{__html:`window.fwSettings={'widget_id':4786741};!function(){if('function'!=typeof window.FreshworksWidget){var n=function(){n.q.push(arguments)};n.q=[],window.FreshworksWidget=n}}()`}}/>
-    {/* Freshworks chat widget loads after window load (idle); fwSettings above stays afterInteractive so it is defined first. */}
-    <Script src="//fw-cdn.com/12344265/4786741.js" strategy="lazyOnload" data-chat="true" data-widgetid="0ea239f2-5ea8-4d9c-82cf-7a75fb61665f"/>
+
   </>;
 }

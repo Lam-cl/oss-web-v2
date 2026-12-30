@@ -15,6 +15,7 @@ import { MALAYSIAN_STATES, getNestApiBaseUrl } from '@/lib/constants';
 import { isEsimEnabled } from '@/lib/features';
 import type { NumberResult } from '@/types';
 import { rememberAdxPurchase } from '@/lib/adxPurchaseTracking';
+import EmailSection, { isEmailOk } from './EmailSection';
 
 /* ═══════════════════════════════════════════════
    CONSTANTS
@@ -534,6 +535,7 @@ function SIMPurchaseWizard() {
     fullName: '', nric: '', email: '', phone: '',
     address1: '', address2: '', city: '', state: 'W.P. Kuala Lumpur', postcode: '',
     promoterPrefix: 'TWE', promoterCode: '',
+    confirmEmail: '', googleVerified: false,
   });
   const [simType, setSimType] = useState<'physical' | 'esim'>('physical');
   const [adxFlowProof, setAdxFlowProof] = useState('');
@@ -950,7 +952,7 @@ const baseSimDisplay = isSuperlitePlusMode && effectiveBasePrice === 0 ? 'FREE' 
     if (step === 1) return !(!isSuperliteDirectFlow && hasReferral && !promoterName) && (simType !== 'esim' || esimConfirmed);
     if (step === 2) return true;
     if (step === 3) return true;
-    if (step === 4) return !!(form.fullName && form.email && form.phone && form.nric && form.address1 && form.city && form.postcode);
+    if (step === 4) return isEmailOk(form) && !!(form.fullName && form.email && form.phone && form.nric && form.address1 && form.city && form.postcode);
     return true;
   };
 
@@ -1914,10 +1916,8 @@ const showBackButton = !directCheckout && !(isSuperliteDirectFlow && step === 2)
                       <label style={labelStyle}>NRIC / Passport *</label>
                       <input name="nric" value={form.nric} onChange={handleChange} placeholder="990101011234" style={inputStyle} />
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                      <div><label style={labelStyle}>Email *</label><input name="email" type="email" value={form.email} onChange={handleChange} style={inputStyle} /></div>
-                      <div><label style={labelStyle}>Phone *</label><input name="phone" type="tel" value={form.phone} onChange={handleChange} style={inputStyle} /></div>
-                    </div>
+                    <EmailSection form={form} setForm={setForm} inputStyle={inputStyle} labelStyle={labelStyle} />
+                    <div><label style={labelStyle}>Phone *</label><input name="phone" type="tel" value={form.phone} onChange={handleChange} style={inputStyle} /></div>
                   </div>
 
                   {/* Address — required for both Physical SIM and eSIM */}
@@ -2051,12 +2051,12 @@ const showBackButton = !directCheckout && !(isSuperliteDirectFlow && step === 2)
                     {error && <p style={{ color: '#ef4444', fontSize: 13, marginBottom: 10 }}>{error}</p>}
                     <button
                       onClick={handleSubmit}
-                      disabled={submitting}
+                      disabled={submitting || !canGoNext()}
                       style={{
                         width: '100%', padding: '14px 0', borderRadius: 50,
                         background: '#eab308', color: '#fff', border: 'none',
-                        fontSize: 16, fontWeight: 700, cursor: submitting ? 'not-allowed' : 'pointer',
-                        opacity: submitting ? 0.7 : 1,
+                        fontSize: 16, fontWeight: 700, cursor: submitting || !canGoNext() ? 'not-allowed' : 'pointer',
+                        opacity: submitting || !canGoNext() ? 0.5 : 1,
                       }}
                     >
                       {submitting ? 'Processing...' : 'Pay Now'}
